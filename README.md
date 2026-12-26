@@ -6,6 +6,8 @@ A DaylightUI plugin for **WoW Forever** that tracks priest spells, missing buffs
 
 [Download RoddyTools 4.6.0](https://github.com/skijk/RoddyTools/blob/downloads/RoddyTools-4.6.0.zip?raw=true) · [Svensk guide](README.txt) · [All releases](https://github.com/skijk/RoddyTools/releases)
 
+![Party frames showing Prayer of Mending, aggro, debuff timers and role icons](docs/images/party.png)
+
 ## Installation
 
 1. Close WoW. Install DaylightUI and enable its Unit Frames module for party and raid indicators.
@@ -25,6 +27,10 @@ Open **DaylightUI → Plugins → Roddy Tools** to adjust colors, positions and 
 | Threat | A red aggro dot that works independently of DaylightUI’s aggro border. |
 
 For debuff tooltips, enable **Debuff tooltip on hover** in DaylightUI and choose a position under **Display** in Roddy Tools. Party and raid frames share this setting. For **Below icon** and **Below left**, adjust **Debuff tooltip gap** from 0 to 160 (default 36). Locked icons update after combat.
+
+![Raid frame showing green and yellow Renew markers, red Prayer of Mending and a green missing Fortitude indicator](docs/images/raid-detail.png)
+
+These annotated examples show a custom setup alongside DaylightUI’s role icons and debuff timers. Colors and positions can vary by profile.
 
 ## Missing Buffs
 
