@@ -5,7 +5,7 @@
 ## Dependencies: DaylightUI
 ## OptionalDeps: DaylightUI_UnitFrames
 ## SavedVariablesPerCharacter: RoddyToolsStock
-## Version: 4.5.0
+## Version: 4.5.2
 ## Notes: Raid indicators and per-character vendor restocking. /rra or /rstock
 Restock.lua
 RoddyTools.lua

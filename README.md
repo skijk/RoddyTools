@@ -2,12 +2,12 @@
 
 A DaylightUI plugin for **WoW Forever** that tracks priest buffs and threat on party and raid frames, and restocks supplies when you visit a vendor.
 
-[Download RoddyTools 4.5.0](https://github.com/skijk/RoddyTools/blob/downloads/RoddyTools-4.5.0.zip?raw=true) · [Svensk guide](README.txt) · [All releases](https://github.com/skijk/RoddyTools/releases)
+[Download RoddyTools 4.5.2](https://github.com/skijk/RoddyTools/blob/downloads/RoddyTools-4.5.2.zip?raw=true) · [Svensk guide](README.txt) · [All releases](https://github.com/skijk/RoddyTools/releases)
 
 ## Installation
 
 1. Close WoW. Install DaylightUI and enable its Unit Frames module for party and raid indicators.
-2. Extract **RoddyTools-4.5.0.zip** into `_forever_/Interface/AddOns/`. Check that the file is at `AddOns/RoddyTools/RoddyTools.toc` with no extra folder in between.
+2. Extract **RoddyTools-4.5.2.zip** into `_forever_/Interface/AddOns/`. Check that the file is at `AddOns/RoddyTools/RoddyTools.toc` with no extra folder in between.
 3. Enable Roddy Tools at character selection. In game, type `/rra` or `/rstock` outside combat.
 
 **Upgrading from RoddyRaidAuras?** Remove the old addon folder before launching the game. Keep your WTF folder. Roddy Tools uses the original DaylightUI profile key so your settings carry over.
@@ -22,7 +22,7 @@ Open **DaylightUI → Plugins → Roddy Tools** to adjust colors, positions and 
 | Missing buffs | Green when Fortitude is missing, orange when only Spirit is missing. Fortitude takes priority when both are missing. |
 | Threat | A red aggro dot that works independently of DaylightUI’s aggro border. |
 
-For debuff tooltips, enable **Debuff tooltip on hover** in DaylightUI and choose a position under **Display** in Roddy Tools. Party and raid frames share this setting. Locked icons update after combat.
+For debuff tooltips, enable **Debuff tooltip on hover** in DaylightUI and choose a position under **Display** in Roddy Tools. Party and raid frames share this setting. For **Below icon** and **Below left**, adjust **Debuff tooltip gap** from 0 to 160 (default 36). Locked icons update after combat.
 
 ## Auto Restock
 
@@ -42,6 +42,7 @@ With 7 items in your bags, a target of 20 and packs of 5, Roddy Tools buys two p
 | `/rra aggro` · `/rra warn` | Preview threat signals. Enable warnings first for the warning preview. |
 | `/rra off` | End preview mode. |
 | `/rra all` | Enable party, raid and all four spell markers in the current profile outside combat. This changes saved settings. |
+| `/rra tips` | Show tooltip placement diagnostics, including anchor, gap and button count. |
 | `/rra check` | Inspect live frames and spell filters. |
 
 If a marker is missing, exit preview mode, target a buffed group member and run `/rra check`. Clear your target and retry if no frame matches. An `on` filter is enabled. It does not confirm the buff is present. The client can hide buff and threat data.

@@ -381,11 +381,56 @@ local anchors={
     ANCHOR_TOP="Above icon (DUI)", ANCHOR_CURSOR="At cursor",
     ANCHOR_CURSOR_LEFT="Cursor left", ANCHOR_CURSOR_RIGHT="Cursor right",
 }
-local tipHandle,tipAnchor,warned
+local tipHandle,tipAnchor,warned,tipGap
+defaults.debuffGap=36
+local tipButtons=setmetatable({},{__mode="k"})
+local tipHooked,lastTip,placed=false,"none",0
+local function findButton(owner)
+    for i=1,4 do
+        owner=plain(owner)
+        if not owner then return end
+        if tipButtons[owner] then return owner end
+        owner=owner.GetParent and owner:GetParent()
+    end
+end
+local function positionTip(tip)
+    if not tip:IsShown() then return end
+    local owner=plain(tip:GetOwner())
+    local btn=findButton(owner)
+    if not btn and (not owner or owner==UIParent) and GetMouseFoci then
+        local focus=plain(GetMouseFoci())
+        if focus then btn=findButton(focus[1]) end
+    end
+    if not btn then return end
+    lastTip="matched"
+    if tipAnchor~="ANCHOR_BOTTOMLEFT" and tipAnchor~="ANCHOR_BOTTOM" then return end
+    if tip.IsForbidden and tip:IsForbidden() then return end
+    local gap=get("debuffGap")
+    local left=tipAnchor=="ANCHOR_BOTTOMLEFT"
+    tip:ClearAllPoints()
+    tip:SetPoint(left and "TOPRIGHT" or "TOP",btn,left and "BOTTOMLEFT" or "BOTTOM",0,-gap)
+    placed=placed+1
+    lastTip="placed"
+end
+local function tryTip(tip)
+    local ok,err=pcall(positionTip,tip)
+    if not ok then lastTip=tostring(err):sub(1,100) end
+end
+local function hookTips()
+    if tipHooked or not GameTooltip then return end
+    GameTooltip:HookScript("OnShow",function(tip)
+        tryTip(tip)
+        -- Allow the normal tooltip layout to finish, then recheck the current owner.
+        if C_Timer then C_Timer.After(0,function() tryTip(tip) end) end
+    end)
+    tipHooked=true
+end
 local function paintTip(btn,_,info)
     if not info or not info.tile or info.frame~="gdebuff" or info.helpful then return end
-    if not btn or not btn.SetTooltipAnchorPoint then return end
-    local ok,result=pcall(btn.SetTooltipAnchorPoint,btn,tipAnchor)
+    if not btn then return end
+    tipButtons[btn]=true
+    if not btn.SetTooltipAnchorPoint then return end
+    local ok,result=pcall(btn.SetTooltipAnchorPoint,btn,tipAnchor,0,(tipAnchor=="ANCHOR_BOTTOM" or tipAnchor=="ANCHOR_BOTTOMLEFT") and -get("debuffGap") or 0)
     if not ok or result==false then
         pcall(btn.SetTooltipAnchorPoint,btn,"ANCHOR_BOTTOMLEFT")
         if not warned then
@@ -398,7 +443,10 @@ local function setTips()
     if InCombatLockdown() then pending=true;return end
     local anchor=get("debuffAnchor")
     if not anchors[anchor] then anchor=defaults.debuffAnchor end
-    if tipAnchor==anchor then return end
+    hookTips()
+    local gap=get("debuffGap")
+    if tipAnchor==anchor and tipGap==gap then return end
+    tipGap=gap
     local me=api.For and api.For(key)
     if not me or not me.Paint or not api.Off then return end
     tipAnchor=anchor
@@ -447,6 +495,7 @@ groups[1]={label="Display",items={
     {type="toggle",key="party",label="Party frames"},
     {type="dropdown",key="debuffAnchor",label="Debuff tooltip position",values=anchors,
      desc="Party and raid debuffs only. Enable Debuff tooltip on hover in DUI. Locked icons update after combat."},
+    {type="slider",key="debuffGap",label="Debuff tooltip gap",min=0,max=160,step=1,desc="Extra space below the icon for Below left and Below icon."},
     {type="button",label="Test other priests",func=function() toggle("other") end},
     {type="button",label="Test my spells",func=function() toggle("mine") end},
     {type="button",label="End test",func=function() toggle(false) end},
@@ -545,7 +594,7 @@ local function start()
         end
         if event=="GROUP_ROSTER_UPDATE" or u and (event=="UNIT_AURA" or event=="UNIT_FLAGS" or event=="UNIT_CONNECTION") then
             for _,t in pairs(tiles) do
-                if t.unit and not t.preview and (event=="GROUP_ROSTER_UPDATE" or u==t.unit or UnitIsUnit(u,t.unit)) then
+                if t.unit and not t.preview and (event=="GROUP_ROSTER_UPDATE" or u==t.unit or plain(UnitIsUnit(u,t.unit))) then
                     t.buffDirty=true
                     if event=="GROUP_ROSTER_UPDATE" or event=="UNIT_CONNECTION" then displayThreat(t) end
                 end
@@ -610,13 +659,17 @@ SlashCmdList.RODDYRAIDAURAS=function(msg)
         end
         refresh()
         say("Party and raid indicators enabled. Use /rra check to inspect.")
+    elseif msg=="tips" then
+        local count=0
+        for _ in pairs(tipButtons) do count=count+1 end
+        say("4.5.2 "..tostring(tipAnchor).." gap="..tostring(tipGap).." buttons="..count.." placed="..placed.." last="..lastTip)
     elseif msg=="check" then
         local n=0
         local flags={}
         for _,a in ipairs(specs) do flags[#flags+1]=a[1].."="..tostring(get(a[1].."On")) end
-        say("4.5.0 combat="..tostring(not not InCombatLockdown()).." party="..tostring(get("party")).." raid="..tostring(get("raid")).." "..table.concat(flags," "))
+        say("4.5.2 combat="..tostring(not not InCombatLockdown()).." party="..tostring(get("party")).." raid="..tostring(get("raid")).." "..table.concat(flags," "))
         for _,t in pairs(tiles) do
-            if t.unit and not t.preview and t.holder:IsVisible() and (not UnitExists("target") or UnitIsUnit(t.unit,"target") or UnitIsUnit(t.unit,"player")) then
+            if t.unit and not t.preview and t.holder:IsVisible() and (not UnitExists("target") or plain(UnitIsUnit(t.unit,"target")) or plain(UnitIsUnit(t.unit,"player"))) then
                 n=n+1
                 local info={}
                 for i,a in ipairs(specs) do
