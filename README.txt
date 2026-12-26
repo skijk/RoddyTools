@@ -1,4 +1,5 @@
-Roddy Tools 4.5.2 • DaylightUI Plugin • WoW Forever
+Roddy Tools (DaylightUI Plugin)
+Version 4.5.2 • WoW Forever
 Roddy Tools har utvecklats med hjälp av OpenAI Codex.
 Debuff tooltip gap styr avståndet nedåt för Below icon och Below left. Standard 36. /rra tips visar diagnostik.
 4.5.1 • Skyddade svar från UnitIsUnit hanteras vid buffuppdateringar och /rra check.

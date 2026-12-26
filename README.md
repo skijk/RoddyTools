@@ -1,4 +1,4 @@
-# Roddy Tools
+# Roddy Tools (DaylightUI Plugin)
 
 **Roddy Tools was developed with assistance from OpenAI Codex.**
 
