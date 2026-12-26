@@ -1,5 +1,7 @@
 # Roddy Tools
 
+**Roddy Tools was developed with assistance from OpenAI Codex.**
+
 A DaylightUI plugin for **WoW Forever** that tracks priest buffs and threat on party and raid frames, and restocks supplies when you visit a vendor.
 
 [Download RoddyTools 4.5.2](https://github.com/skijk/RoddyTools/blob/downloads/RoddyTools-4.5.2.zip?raw=true) · [Svensk guide](README.txt) · [All releases](https://github.com/skijk/RoddyTools/releases)
