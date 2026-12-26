@@ -1,0 +1,11 @@
+## Interface: 16001
+## Title: Roddy Tools (DaylightUI Plugin)
+## Category: DaylightUI Plugins
+## Group: RoddyTools
+## Dependencies: DaylightUI
+## OptionalDeps: DaylightUI_UnitFrames
+## SavedVariablesPerCharacter: RoddyToolsStock
+## Version: 4.5.0
+## Notes: Raid indicators and per-character vendor restocking. /rra or /rstock
+Restock.lua
+RoddyTools.lua

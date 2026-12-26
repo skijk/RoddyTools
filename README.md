@@ -1,2 +1,49 @@
-# RoddyTools
-WoW plugin for Daylight UI
+# Roddy Tools
+
+A DaylightUI plugin for **WoW Forever** that tracks priest buffs and threat on party and raid frames, and restocks supplies when you visit a vendor.
+
+[Download RoddyTools 4.5.0](https://github.com/skijk/RoddyTools/releases/download/v4.5.0/RoddyTools-4.5.0.zip) · [Svensk guide](README.txt) · [All releases](https://github.com/skijk/RoddyTools/releases)
+
+## Installation
+
+1. Close WoW. Install DaylightUI and enable its Unit Frames module for party and raid indicators.
+2. Extract **RoddyTools-4.5.0.zip** into `_forever_/Interface/AddOns/`. Check that the file is at `AddOns/RoddyTools/RoddyTools.toc` with no extra folder in between.
+3. Enable Roddy Tools at character selection. In game, type `/rra` or `/rstock` outside combat.
+
+**Upgrading from RoddyRaidAuras?** Remove the old addon folder before launching the game. Keep your WTF folder. Roddy Tools uses the original DaylightUI profile key so your settings carry over.
+
+## Party and raid indicators
+
+Open **DaylightUI → Plugins → Roddy Tools** to adjust colors, positions and borders. Set **Black border** to 0 to hide it.
+
+| Indicator | What it shows |
+| --- | --- |
+| Renew and Prayer of Mending | Separate markers for your casts and other priests’ casts. Disable overlapping DaylightUI markers if you see duplicates. |
+| Missing buffs | Green when Fortitude is missing, orange when only Spirit is missing. Fortitude takes priority when both are missing. |
+| Threat | A red aggro dot that works independently of DaylightUI’s aggro border. |
+
+For debuff tooltips, enable **Debuff tooltip on hover** in DaylightUI and choose a position under **Display** in Roddy Tools. Party and raid frames share this setting. Locked icons update after combat.
+
+## Auto Restock
+
+Each character starts with an empty list and **Auto-buy off**. Open `/rstock`, click the item field and Shift-click an item or enter its ID. Enter the total you want in your bags and click **Add / set**. Save a spending limit in whole gold per visit (0 means unlimited), then enable **Auto-buy**.
+
+With 7 items in your bags, a target of 20 and packs of 5, Roddy Tools buys two packs and stops at 17. Bank items do not count. The addon processes your list in order, skips extra-currency offers and stops if a purchase cannot be confirmed.
+
+**Hold Shift when opening a vendor to skip that visit.** Purchases are disabled in combat. The spending limit covers Roddy Tools purchases only. Repairs and other addons can still spend gold.
+
+## Commands and troubleshooting
+
+| Command | Action |
+| --- | --- |
+| `/rra` · `/rstock` | Open indicator or shopping settings. |
+| `/rra test` · `/rra mine` | Preview other priests’ casts or your own. |
+| `/rra fort` · `/rra spirit` | Preview missing buffs. |
+| `/rra aggro` · `/rra warn` | Preview threat signals. Enable warnings first for the warning preview. |
+| `/rra off` | End preview mode. |
+| `/rra all` | Enable party, raid and all four spell markers in the current profile outside combat. This changes saved settings. |
+| `/rra check` | Inspect live frames and spell filters. |
+
+If a marker is missing, exit preview mode, target a buffed group member and run `/rra check`. Clear your target and retry if no frame matches. An `on` filter is enabled. It does not confirm the buff is present. The client can hide buff and threat data.
+
+When [reporting an issue](https://github.com/skijk/RoddyTools/issues), include your WoW and DaylightUI versions, group size, combat status and any relevant output from `/rra check`.

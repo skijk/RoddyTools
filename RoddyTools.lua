@@ -1,0 +1,650 @@
+local key, ns = ...
+local scope = "RoddyRaidAuras" -- retain existing DUI profile settings
+local dui = DaylightUI
+local api = dui and dui.API
+local function say(msg) print("|cff68e8ceRoddy Tools|r  "..msg) end
+if not (api and api.On and api.Attach and api.GetSetting and dui.RegisterPlugin) then
+    say("Update DaylightUI and enable Unit Frames.")
+    return
+end
+dui:RegisterPlugin(key,{formerly="RoddyRaidAuras",needs={1,29},color="68e8ce",blurb="Raid indicators and vendor restocking."})
+
+local renew={139,6074,6075,6076,6077,6078,10927,10928,10929,25315}
+for id=425268,425277 do renew[#renew+1]=id end
+local mend={401859,1240826,1240827,401877,1240848,1240849}
+local specs={
+    {"otherRenew","Other Renew",renew,false,"TOPLEFT",11,{1,1,0}},
+    {"otherMending","Other Mending",mend,false,"TOPRIGHT",2,{1,0,0}},
+    {"myRenew","My Renew",renew,true,"TOPLEFT",2,{0,1,0}},
+    {"myMending","My Mending",mend,true,"TOPRIGHT",2,{1,.5,0}},
+}
+local defaults={raid=true,party=true}
+local groups={}
+local points={TOPLEFT="Top left",TOPRIGHT="Top right",BOTTOMLEFT="Bottom left",BOTTOMRIGHT="Bottom right"}
+local tiles={}
+local test=false
+local pending=false
+local started=false
+local function get(k)
+    local v=api.GetSetting(scope,k)
+    if v==nil then return defaults[k] end
+    return v
+end
+local threatPoints={BOTTOM="Bottom center",TOP="Top center",CENTER="Center",
+    LEFT="Left",RIGHT="Right",BOTTOMLEFT="Bottom left",BOTTOMRIGHT="Bottom right",
+    TOPLEFT="Top left",TOPRIGHT="Top right"}
+local levels={"aggro","warn"}
+local function border(tex,parent,w,round)
+    -- Hollow outline: no black pixels behind or over the aura itself.
+    if not round then
+        local lines=tex.rraLines
+        if not lines then
+            lines={}
+            for i=1,4 do
+                lines[i]=parent:CreateTexture(nil,"OVERLAY",nil,1)
+                lines[i]:SetColorTexture(0,0,0,1)
+            end
+            tex.rraLines=lines
+        end
+        tex.rraWidth=w
+        for _,line in ipairs(lines) do
+            line:ClearAllPoints()
+            line:SetShown(w>0)
+        end
+        if w>0 then
+            lines[1]:SetPoint("TOPLEFT",tex,"TOPLEFT",-w,w)
+            lines[1]:SetPoint("BOTTOMRIGHT",tex,"TOPRIGHT",w,0)
+            lines[2]:SetPoint("TOPLEFT",tex,"BOTTOMLEFT",-w,0)
+            lines[2]:SetPoint("BOTTOMRIGHT",tex,"BOTTOMRIGHT",w,-w)
+            lines[3]:SetPoint("TOPLEFT",tex,"TOPLEFT",-w,0)
+            lines[3]:SetPoint("BOTTOMRIGHT",tex,"BOTTOMLEFT",0,0)
+            lines[4]:SetPoint("TOPLEFT",tex,"TOPRIGHT",0,0)
+            lines[4]:SetPoint("BOTTOMRIGHT",tex,"BOTTOMRIGHT",w,0)
+        end
+        return
+    end
+    local edge=tex.rraEdge
+    if not edge then
+        edge=parent:CreateTexture(nil,"OVERLAY",nil,5)
+            edge:SetTexture("Interface\\AddOns\\RoddyTools\\Dot.tga")
+            edge:SetVertexColor(0,0,0)
+        tex.rraEdge=edge
+    end
+    tex.rraWidth=w
+    edge:ClearAllPoints()
+    edge:SetPoint("TOPLEFT",tex,"TOPLEFT",-w,w)
+    edge:SetPoint("BOTTOMRIGHT",tex,"BOTTOMRIGHT",w,-w)
+    edge:SetShown(w>0 and tex:IsShown())
+end
+local function showIndicator(tex,on)
+    tex:SetShown(not not on)
+    if tex.rraLines then
+        for _,line in ipairs(tex.rraLines) do line:SetShown(on and tex.rraWidth>0 or false) end
+    end
+    if tex.rraEdge then tex.rraEdge:SetShown(on and tex.rraWidth>0 or false) end
+end
+local function displayThreat(t)
+    local level=t.level
+    -- Group threat is available independently of DUI's border switch.
+    if not t.preview and (not t.unit or not UnitExists(t.unit)) then
+        t.level=nil
+        level=nil
+    elseif not t.preview and UnitThreatSituation then
+        local status=UnitThreatSituation(t.unit)
+        if issecretvalue and issecretvalue(status) then
+            level=nil
+        elseif status==2 or status==3 then
+            level="aggro"
+        elseif level~="warn" then
+            level=nil
+        end
+    end
+    if test=="aggro" or test=="warn" then level=test end
+    for _,k in ipairs(levels) do
+        local dot=t[k]
+        if dot then showIndicator(dot,dot.rraEnabled and k==level) end
+    end
+end
+local function layoutThreat(t)
+    for _,k in ipairs(levels) do
+        local dot=t[k]
+        if not dot then
+            dot=t.holder:CreateTexture(nil,"OVERLAY",nil,7)
+            dot:SetTexture("Interface\\AddOns\\RoddyTools\\Dot.tga")
+            t[k]=dot
+        end
+        dot.rraEnabled=get(t.kind) and get(k.."On")
+        local size=get(k.."Size")
+        local point=get(k.."Point")
+        dot:ClearAllPoints()
+        dot:SetPoint(point,t.holder,point,get(k.."X"),get(k.."Y"))
+        dot:SetSize(size,size)
+        border(dot,t.holder,get(k.."Border"),true)
+        local rgb=get(k.."Color")
+        dot:SetVertexColor(rgb[1],rgb[2],rgb[3])
+    end
+    displayThreat(t)
+end
+-- One slot, Fortitude always wins. Unknown aura data is not a missing buff.
+defaults.missingOn=true
+defaults.missingPoint="RIGHT"
+defaults.missingX=-2
+defaults.missingY=0
+defaults.missingBorder=1
+defaults.missingSize=8
+defaults.fortColor={0,1,0}
+defaults.spiritColor={1,.5,0}
+local names={}
+local function buffName(id,fallback)
+    if not names[id] then
+        local n=C_Spell and C_Spell.GetSpellName and C_Spell.GetSpellName(id)
+        if n then names[id]=n end
+    end
+    return names[id] or fallback
+end
+local function hasBuff(unit,id,name)
+    if C_Secrets and C_Secrets.ShouldSpellAuraBeSecret and C_Secrets.ShouldSpellAuraBeSecret(id) then return nil end
+    local aura=C_UnitAuras.GetAuraDataBySpellName(unit,buffName(id,name),"HELPFUL")
+    if issecretvalue and issecretvalue(aura) then return nil end
+    return aura~=nil
+end
+local function pair(u,a,an,b,bn)
+    local first=hasBuff(u,a,an)
+    if first then return true end
+    local second=hasBuff(u,b,bn)
+    if second then return true end
+    if first==false and second==false then return false end
+end
+local function missing(u)
+    if not UnitIsVisible(u) or not UnitIsConnected(u) or UnitIsDeadOrGhost(u) or not UnitIsPlayer(u) then return end
+    local fort=pair(u,1243,"Power Word: Fortitude",21562,"Prayer of Fortitude")
+    if fort==false then return "fort" end
+    if fort and pair(u,14752,"Divine Spirit",27681,"Prayer of Spirit")==false then return "spirit" end
+end
+local function checkMissing(t)
+    local f=t.missing
+    if not f then return end
+    local which
+    if t.watch and (t.preview or t.unit) then
+        if test=="fort" or test=="spirit" then which=test
+        elseif t.preview then which="fort"
+        else
+            local ok,result=pcall(missing,t.unit)
+            if ok then which=result end
+        end
+    end
+    if which then
+        local c=t[which.."RGB"]
+        f:SetColorTexture(c[1],c[2],c[3],1)
+        showIndicator(f,true)
+    else showIndicator(f,false) end
+end
+local function layoutMissing(t)
+    local f=t.missing or t.holder:CreateTexture(nil,"OVERLAY",nil,6)
+    t.missing=f
+    t.watch=get(t.kind) and get("missingOn")
+    t.fortRGB=get("fortColor")
+    t.spiritRGB=get("spiritColor")
+    local point=get("missingPoint")
+    local size=get("missingSize")
+    f:ClearAllPoints()
+    f:SetPoint(point,t.holder,point,get("missingX"),get("missingY"))
+    f:SetSize(size,size)
+    border(f,t.holder,get("missingBorder"))
+    checkMissing(t)
+end
+local function layout(n)
+    return {elementWidth=n,elementHeight=n,elementSpacing=0,lineSpacing=0,layoutIndex=1}
+end
+local function outline(slot,tex,parent)
+    local ok,err=pcall(border,tex,parent,slot.border)
+    if not ok then slot.edgeError=tostring(err) end
+end
+local function fill(f,slot)
+    local texture=f:CreateTexture(nil,"OVERLAY")
+    texture:SetAllPoints(f)
+    texture:SetColorTexture(unpack(slot.rgb))
+    slot.fills[#slot.fills+1]=texture
+    slot.parents[texture]=f
+    outline(slot,texture,f)
+end
+local function place(f,h,c)
+    local anchor=c.point
+    f:ClearAllPoints()
+    f:SetSize(c.size,c.size)
+    f:SetPoint(anchor,h,anchor,anchor:find("LEFT") and c.x or -c.x,anchor:find("TOP") and -c.y or c.y)
+end
+local function make(t,c)
+    local slot={rgb=c.rgb,fills={},parents={},border=c.border}
+    local h=t.holder
+    local sample=CreateFrame("Frame",nil,h)
+    sample:EnableMouse(false)
+    sample:SetFrameLevel(h:GetFrameLevel()+10)
+    fill(sample,slot)
+    sample:Hide()
+    slot.sample=sample
+    return slot
+end
+local function buildLive(t,s,c)
+    local f=CreateFrame("AuraContainer",nil,t.holder,"CustomAuraContainerTemplate")
+    f:EnableMouse(false)
+    f:SetFrameLevel(t.holder:GetFrameLevel()+9)
+    f:SetFlowLayoutAnchorPoint("TOPLEFT")
+    f:SetUnit(t.unit)
+    place(f,t.holder,c)
+    -- AuraContainer consumes a spell-ID set, not an ordered rank list.
+    local allowed={}
+    for _,id in ipairs(c.ids) do allowed[id]=true end
+    f:AddAuraGroup("rra",c.mine and "HELPFUL|PLAYER" or "HELPFUL|!PLAYER",{
+        candidateFilters={includeSpellIDs=allowed},maxFrameCount=1,layout=layout(c.size),
+        initializeFrame=function(btn)
+            btn:EnableMouse(false)
+            if btn.SetMouseClickEnabled then btn:SetMouseClickEnabled(false) end
+            if btn.SetMouseMotionEnabled then btn:SetMouseMotionEnabled(false) end
+            local icon=btn:CreateTexture(nil,"ARTWORK")
+            icon:SetAllPoints(btn)
+            icon:SetAlpha(0)
+            btn:SetIcon(icon)
+            btn:SetSize(c.size,c.size)
+            fill(btn,s)
+        end
+    })
+    s.live=f
+    s.active=true
+end
+local function visible(t)
+    return t.unit and not t.preview and UnitIsVisible(t.unit) and true or false
+end
+-- Keep native containers for restricted auras. Failure in one container
+-- must not prevent other slots or the independent readable-aura layer.
+local function nativeCall(s,method,...)
+    if not s.live or s.failed then return end
+    local ok,err=pcall(method,s.live,...)
+    if not ok then
+        s.lastError=tostring(err)
+        pending=true
+        return false
+    end
+    return true
+end
+local function showLive(s,on)
+    if s.live and s.active~=on then
+        if nativeCall(s,s.live.SetAuraGroupMaxFrameCount,"rra",on and 1 or 0) then
+            s.active=on
+        end
+    end
+end
+local byID={}
+for _,id in ipairs(renew) do byID[id]=1 end
+for _,id in ipairs(mend) do byID[id]=2 end
+local function plain(x)
+    if issecretvalue and issecretvalue(x) then return nil end
+    return x
+end
+local function scan(t)
+    local read=C_UnitAuras.GetAuraDataByIndex
+    local rn=buffName(139,"Renew")
+    local mn=buffName(401859,"Prayer of Mending")
+    for j=1,255 do
+        local a=plain(read(t.unit,j,"HELPFUL"))
+        if not a then break end
+        local k=byID[plain(a.spellId)]
+        if not k then
+            local n=plain(a.name)
+            if n==rn then k=1 elseif n==mn then k=2 end
+        end
+        if k then
+            local source=plain(a.sourceUnit)
+            local mine=plain(a.isFromPlayerOrPlayerPet)
+            if source=="player" then mine=true
+            elseif source and source~="" and UnitExists(source) then
+                mine=plain(UnitIsUnit(source,"player"))
+            end
+            if mine~=nil then t.found[k+(mine and 2 or 0)]=true end
+        end
+    end
+end
+local function sync(t)
+    if t.preview then return end
+    t.found=t.found or {}
+    for i=1,4 do t.found[i]=false end
+    local demo=test=="mine" or test=="other"
+    t.readOK=false
+    if t.unit and t.seen and not demo and C_UnitAuras and C_UnitAuras.GetAuraDataByIndex then
+        t.readOK=pcall(scan,t)
+    end
+    for i,s in pairs(t.slots) do
+        local c=t.cfg[i]
+        local enabled=c.on and t.unit and t.seen
+        if not demo then s.sample:SetShown(not not (enabled and t.readOK and t.found[i])) end
+        showLive(s,not not (c.on and t.unit and s.bound==t.unit))
+    end
+end
+local function prepare(t,s,c)
+    if not s.live then buildLive(t,s,c) end
+    place(s.live,t.holder,c)
+    if s.active~=true then
+        s.live:SetAuraGroupMaxFrameCount("rra",1)
+        s.active=true
+    end
+    s.live:SetAuraGroupLayout("rra",layout(c.size))
+    if s.live:GetUnit()~=t.unit then s.live:SetUnit(t.unit)
+    else s.live:UpdateAllAuras() end
+    s.bound=t.unit
+    for i,tex in ipairs(s.fills) do
+        tex:SetColorTexture(unpack(c.rgb))
+        if i>1 then outline(s,tex,s.parents[tex]) end
+    end
+end
+local function update(t)
+    if InCombatLockdown() then pending=true;return end
+    layoutThreat(t)
+    layoutMissing(t)
+    local cfg=t.cfg
+    t.seen=visible(t)
+    for i,c in ipairs(cfg) do
+        local s=t.slots[i]
+        if c.on and (t.preview or t.unit) then
+            if not s then s=make(t,c);t.slots[i]=s end
+            s.rgb=c.rgb
+            s.border=c.border
+            outline(s,s.fills[1],s.sample)
+            place(s.sample,t.holder,c)
+            s.fills[1]:SetColorTexture(unpack(c.rgb))
+            if not t.preview then
+                local ok,err=pcall(prepare,t,s,c)
+                s.failed=not ok
+                if ok then s.lastError=nil else s.lastError=tostring(err) end
+            end
+            local preview=t.preview or test=="mine" or test=="other"
+            s.sample:SetShown(preview and (test~="mine" or c.mine) and (test~="other" or not c.mine))
+            if t.preview then showLive(s,false) end
+        elseif s then
+            s.sample:Hide()
+            showLive(s,false)
+        end
+    end
+    sync(t)
+end
+local function settings(kind)
+    local cfg={}
+    for i,a in ipairs(specs) do
+        local k=a[1]
+        cfg[i]={border=get(k.."Border"),ids=a[3],mine=a[4],on=get(kind) and get(k.."On"),size=get(k.."Size"),
+            point=get(k.."Point"),rgb=get(k.."Color"),x=get(k.."X"),y=get(k.."Y")}
+    end
+    return cfg
+end
+defaults.debuffAnchor="ANCHOR_BOTTOMLEFT"
+local anchors={
+    ANCHOR_BOTTOMLEFT="Below left (Grid2)", ANCHOR_BOTTOM="Below icon",
+    ANCHOR_TOP="Above icon (DUI)", ANCHOR_CURSOR="At cursor",
+    ANCHOR_CURSOR_LEFT="Cursor left", ANCHOR_CURSOR_RIGHT="Cursor right",
+}
+local tipHandle,tipAnchor,warned
+local function paintTip(btn,_,info)
+    if not info or not info.tile or info.frame~="gdebuff" or info.helpful then return end
+    if not btn or not btn.SetTooltipAnchorPoint then return end
+    local ok,result=pcall(btn.SetTooltipAnchorPoint,btn,tipAnchor)
+    if not ok or result==false then
+        pcall(btn.SetTooltipAnchorPoint,btn,"ANCHOR_BOTTOMLEFT")
+        if not warned then
+            warned=true
+            say("Debuff anchor unavailable. Trying Grid2 position.")
+        end
+    end
+end
+local function setTips()
+    if InCombatLockdown() then pending=true;return end
+    local anchor=get("debuffAnchor")
+    if not anchors[anchor] then anchor=defaults.debuffAnchor end
+    if tipAnchor==anchor then return end
+    local me=api.For and api.For(key)
+    if not me or not me.Paint or not api.Off then return end
+    tipAnchor=anchor
+    -- Re-register only on a setting change. DUI handles locked icons and new buttons.
+    if tipHandle then api.Off(tipHandle) end
+    tipHandle=me.Paint("aura",paintTip)
+end
+local function refresh()
+    if not started then return end
+    if InCombatLockdown() then pending=true;return end
+    pending=false
+    setTips()
+    local cfg={raid=settings("raid"),party=settings("party")}
+    for _,t in pairs(tiles) do t.cfg=cfg[t.kind];update(t) end
+end
+local function bind(kind,frame,unit,preview)
+    if kind~="raid" and kind~="party" then return end
+    local t=tiles[frame] or {slots={}}
+    tiles[frame]=t
+    if unit~=t.unit or preview~=t.preview then t.level=nil end
+    t.kind,t.unit,t.preview=kind,unit,preview
+    if not t.holder then t.holder=api.Attach(frame) end
+    if not t.holder then tiles[frame]=nil;return end
+    t.cfg=settings(kind)
+    if InCombatLockdown() then
+        pending=true
+        displayThreat(t)
+        checkMissing(t)
+        t.seen=visible(t)
+        for i,s in pairs(t.slots) do
+            if s.live and unit and not preview and unit~=s.bound then
+                if nativeCall(s,s.live.SetUnit,unit) then s.bound=unit end
+            end
+        end
+        sync(t)
+    else update(t) end
+end
+local function toggle(mode)
+    if InCombatLockdown() then say("Test unavailable in combat.");return end
+    if test==mode then test=false else test=mode end
+    refresh()
+    say(test and "Test active. Use /rra off to stop." or "Test off.")
+end
+groups[1]={label="Display",items={
+    {type="toggle",key="raid",label="Raid frames",desc="Applies to Raid 10, 20 and 40."},
+    {type="toggle",key="party",label="Party frames"},
+    {type="dropdown",key="debuffAnchor",label="Debuff tooltip position",values=anchors,
+     desc="Party and raid debuffs only. Enable Debuff tooltip on hover in DUI. Locked icons update after combat."},
+    {type="button",label="Test other priests",func=function() toggle("other") end},
+    {type="button",label="Test my spells",func=function() toggle("mine") end},
+    {type="button",label="End test",func=function() toggle(false) end},
+}}
+for _,a in ipairs(specs) do
+    local k=a[1]
+    defaults[k.."On"]=not a[4]
+    defaults[k.."Color"]=a[7]
+    defaults[k.."Point"]=a[5]
+    defaults[k.."X"]=a[6]
+    defaults[k.."Y"]=2
+    defaults[k.."Border"]=1
+    defaults[k.."Size"]=8
+    groups[#groups+1]={label=a[2],items={
+        {type="toggle",key=k.."On",label="Show square",desc=a[4] and "Leave off if Daylight UI already shows your spell." or "Only spells cast by someone else."},
+        {type="color",key=k.."Color",label="Color"},
+        {type="dropdown",key=k.."Point",label="Corner",values=points},
+        {type="slider",key=k.."Border",label="Black border",min=0,max=4,step=1},
+        {type="slider",key=k.."Size",label="Size",min=2,max=32,step=1},
+        {type="slider",key=k.."X",label="X inward",min=-40,max=100,step=1},
+        {type="slider",key=k.."Y",label="Y inward",min=-40,max=100,step=1},
+    }}
+end
+for _,k in ipairs(levels) do
+    local red=k=="aggro"
+    defaults[k.."On"]=red
+    defaults[k.."Color"]=red and {1,0,0} or {1,.5,0}
+    defaults[k.."Border"]=1
+    defaults[k.."Size"]=9
+    defaults[k.."Point"]="BOTTOM"
+    defaults[k.."X"]=0
+    defaults[k.."Y"]=3
+    local mode=k
+    groups[#groups+1]={label=red and "Aggro" or "Threat warning",items={
+        {type="toggle",key=k.."On",label="Show dot",desc=red and "Reads unit threat directly. Turn off Aggro colors in DUI to hide its border." or "Only when DUI reports a warning. DUI normally warns on your own frames only."},
+        {type="color",key=k.."Color",label="Dot color"},
+        {type="dropdown",key=k.."Point",label="Position",values=threatPoints},
+        {type="slider",key=k.."Border",label="Black border",min=0,max=4,step=1},
+        {type="slider",key=k.."Size",label="Dot size",min=3,max=32,step=1},
+        {type="slider",key=k.."X",label="X (right +)",min=-100,max=100,step=1},
+        {type="slider",key=k.."Y",label="Y (up +)",min=-100,max=100,step=1},
+        {type="button",label=red and "Test aggro" or "Test warning",func=function() toggle(mode) end},
+    }}
+end
+groups[#groups+1]={label="Missing buffs",items={
+    {type="toggle",key="missingOn",label="Show missing buffs",desc="Fortitude takes priority. Any priest can supply either buff."},
+    {type="color",key="fortColor",label="Missing Fortitude"},
+    {type="color",key="spiritColor",label="Missing Spirit"},
+    {type="dropdown",key="missingPoint",label="Position",values=threatPoints},
+    {type="slider",key="missingBorder",label="Black border",min=0,max=4,step=1},
+        {type="slider",key="missingSize",label="Square size",min=2,max=32,step=1},
+    {type="slider",key="missingX",label="X (right +)",min=-100,max=100,step=1},
+    {type="slider",key="missingY",label="Y (up +)",min=-100,max=100,step=1},
+    {type="button",label="Test missing Fortitude",func=function() toggle("fort") end},
+    {type="button",label="Test missing Spirit",func=function() toggle("spirit") end},
+}}
+local function start()
+    if started then refresh();return end
+    started=true
+    setTips()
+    api.On("FrameMade",bind,key)
+    api.On("FrameUnitChanged",bind,key)
+    api.On("FrameStyled",bind,key)
+    api.On("FrameRemoved",function(_,frame)
+        local t=tiles[frame]
+        if t then
+            t.unit=nil;t.preview=false;t.seen=false;t.level=nil
+            if t.missing then showIndicator(t.missing,false) end
+            for _,k in ipairs(levels) do if t[k] then showIndicator(t[k],false) end end
+            for _,s in pairs(t.slots) do s.sample:Hide();showLive(s,false) end
+        end
+    end,key)
+    api.On("FrameThreat",function(kind,frame,unit,level)
+        local t=tiles[frame]
+        if not t or t.kind~=kind or (unit and t.unit and unit~=t.unit) then return end
+        t.level=level
+        displayThreat(t)
+    end,key)
+    local driver=CreateFrame("Frame")
+    driver:RegisterEvent("ZONE_CHANGED_NEW_AREA")
+    driver:RegisterEvent("UNIT_THREAT_SITUATION_UPDATE")
+    driver:RegisterEvent("UNIT_AURA")
+    driver:RegisterEvent("UNIT_FLAGS")
+    driver:RegisterEvent("UNIT_CONNECTION")
+    driver:RegisterEvent("GROUP_ROSTER_UPDATE")
+    driver:RegisterEvent("PLAYER_REGEN_ENABLED")
+    driver:RegisterEvent("PLAYER_REGEN_DISABLED")
+    driver:RegisterEvent("PLAYER_ENTERING_WORLD")
+    driver:SetScript("OnEvent",function(_,event,u)
+        if event=="UNIT_THREAT_SITUATION_UPDATE" or event=="ZONE_CHANGED_NEW_AREA" then
+            for _,t in pairs(tiles) do
+                if t.unit and not t.preview and (event=="ZONE_CHANGED_NEW_AREA" or not u or u==t.unit
+                    or plain(UnitIsUnit(u,t.unit))) then displayThreat(t) end
+            end
+            return
+        end
+        if event=="GROUP_ROSTER_UPDATE" or u and (event=="UNIT_AURA" or event=="UNIT_FLAGS" or event=="UNIT_CONNECTION") then
+            for _,t in pairs(tiles) do
+                if t.unit and not t.preview and (event=="GROUP_ROSTER_UPDATE" or u==t.unit or UnitIsUnit(u,t.unit)) then
+                    t.buffDirty=true
+                    if event=="GROUP_ROSTER_UPDATE" or event=="UNIT_CONNECTION" then displayThreat(t) end
+                end
+            end
+            return
+        end
+        if event=="PLAYER_REGEN_DISABLED" then
+            for _,t in pairs(tiles) do t.buffDirty=true end
+            pending=true
+            if test then
+                test=false;pending=true
+                for _,t in pairs(tiles) do
+                    displayThreat(t)
+                    checkMissing(t)
+                    for i,s in pairs(t.slots) do
+                        s.sample:Hide()
+                        showLive(s,not not (t.cfg[i].on and t.unit and s.bound==t.unit))
+                    end
+                end
+            end
+            for _,t in pairs(tiles) do
+                if t.unit and not t.preview then
+                    t.seen=visible(t)
+                    sync(t)
+                    checkMissing(t)
+                    displayThreat(t)
+                end
+            end
+        elseif pending or event=="PLAYER_ENTERING_WORLD" or event=="PLAYER_REGEN_ENABLED" then refresh() end
+    end)
+    local elapsed=0
+    driver:SetScript("OnUpdate",function(_,dt)
+        elapsed=elapsed+dt
+        if elapsed<.25 then return end
+        elapsed=0
+        for _,t in pairs(tiles) do
+            if t.unit and not t.preview then
+                local seen=visible(t)
+                if t.buffDirty or seen~=t.seen then
+                    t.buffDirty=nil;t.seen=seen;checkMissing(t);sync(t)
+                end
+            end
+        end
+    end)
+end
+dui:RegisterModule(scope,{plugin=key,label="Roddy Tools",defaults=defaults,
+    options={pages={
+        {id="main",label="Raid Indicators",desc="Renew and Prayer of Mending by caster.",groups={groups[1],groups[2],groups[3],groups[4],groups[5]}},
+        {id="missing",label="Missing Buffs",desc="Fortitude takes priority over Spirit.",groups={groups[8]}},
+        {id="threat",label="Threat Indicators",desc="The red dot works independently of the Daylight UI border.",groups={groups[6],groups[7]}},
+        ns.stockPage,
+    }},
+    OnEnable=start,OnSettingChanged=refresh,OnSettingsChanged=refresh,OnStyleChanged=refresh})
+SLASH_RODDYRAIDAURAS1="/rra"
+SlashCmdList.RODDYRAIDAURAS=function(msg)
+    if msg=="all" then
+        if InCombatLockdown() then say("Use /rra all outside combat.");return end
+        local me=api.For(key)
+        test=false
+        for _,k in ipairs({"party","raid","myRenewOn","myMendingOn","otherRenewOn","otherMendingOn"}) do
+            me.Set(scope,k,true)
+        end
+        refresh()
+        say("Party and raid indicators enabled. Use /rra check to inspect.")
+    elseif msg=="check" then
+        local n=0
+        local flags={}
+        for _,a in ipairs(specs) do flags[#flags+1]=a[1].."="..tostring(get(a[1].."On")) end
+        say("4.5.0 combat="..tostring(not not InCombatLockdown()).." party="..tostring(get("party")).." raid="..tostring(get("raid")).." "..table.concat(flags," "))
+        for _,t in pairs(tiles) do
+            if t.unit and not t.preview and t.holder:IsVisible() and (not UnitExists("target") or UnitIsUnit(t.unit,"target") or UnitIsUnit(t.unit,"player")) then
+                n=n+1
+                local info={}
+                for i,a in ipairs(specs) do
+                    if t.found and t.found[i] then info[#info+1]=a[1] end
+                    local slot=t.slots[i]
+                    if t.cfg[i].on then
+                        local state=not slot and "not-built" or slot.lastError and "error" or slot.active and "on" or "off"
+                        info[#info+1]=a[1].."="..state
+                        if slot then
+                            info[#info+1]="built="..(#slot.fills-1)
+                            if slot.edgeError then say(a[1].." border "..slot.edgeError:sub(1,100)) end
+                        end
+                        if slot and slot.lastError then say(a[1].." "..slot.lastError:sub(1,140)) end
+                    end
+                end
+                say(t.kind.." "..t.unit.." visible="..tostring(t.seen).." scan="..tostring(t.readOK).." "..table.concat(info," "))
+            end
+        end
+        if n==0 then say("No matching live DUI party/raid tile. Clear target and retry.") end
+    elseif msg=="fort" or msg=="spirit" then toggle(msg)
+    elseif msg=="test" then toggle("other")
+    elseif msg=="aggro" or msg=="warn" then toggle(msg)
+    elseif msg=="mine" then toggle("mine")
+    elseif msg=="off" then toggle(false)
+    elseif not InCombatLockdown() then api.OpenOptions(scope..".main") end
+end
+
+SLASH_RODDYSTOCK1="/rstock"
+SlashCmdList.RODDYSTOCK=function()
+    if not InCombatLockdown() then api.OpenOptions(scope..".stock") end
+end
