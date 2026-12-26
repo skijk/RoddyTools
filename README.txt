@@ -1,5 +1,5 @@
 Roddy Tools (DaylightUI Plugin)
-Version 4.5.3 • WoW Forever
+Version 4.6.0 • WoW Forever
 Roddy Tools har utvecklats med hjälp av OpenAI Codex.
 Använd /roddy för inställningar och /roddy stock för Auto Restock. Äldre makron med /rra och /rstock fungerar fortfarande.
 Debuff tooltip gap styr avståndet nedåt för Below icon och Below left. Standard 36. /roddy tips visar diagnostik.
@@ -18,7 +18,7 @@ Plugins > Roddy Tools > Auto Restock eller /roddy stock
 Varje karaktär börjar med tom lista och Auto-buy av.
 1. Klicka i föremålsfältet och Shift-klicka på ett föremål eller skriv Item ID.
 2. Ange önskat totalantal i väskorna och klicka Add / set.
-3. Ändra med Edit och Add / set. Del tar bort raden. On/Off pausar den.
+3. Ändra med Edit och Add / set. Remove tar bort raden. Reglaget under Active pausar den.
 4. Ange valfritt tak i hela guld per besök och tryck Save. 0 betyder inget tak.
 5. Slå på Auto-buy när du är klar. Chat styr sammanfattningen.
    Håll Shift när du öppnar en handlare för att hoppa över besöket.
@@ -55,10 +55,15 @@ som DUI skickar för party- och raidramar. X ökar åt höger och Y uppåt.
 /roddy aggro testar placeringen. /roddy warn kräver aktiverad varning.
 /roddy off avslutar. Testet simulerar en signal utan att skapa verklig aggro.
 
-3.2 • Missing buffs
-Skriv /roddy och välj Missing buffs. Samma ruta för båda buffarna.
-Grön om Fortitude saknas, även när båda saknas.
-Orange om Fortitude finns men Spirit saknas. Ingen ruta när båda finns.
+4.6 • Missing Buffs
+Öppna /roddy → Missing Buffs. Ange en buffs Spell ID på en av fyra
+Custom-rader och välj Save. Kontrollera namnet. Alla kastare räknas.
+Samma lista gäller för alla synliga gruppmedlemmar i aktiva ramar.
+Flytta rader med Up och Down. Första buffen som saknas styr rutans färg.
+Som standard kommer Fortitude (grön) före Spirit (orange).
+Reglaget pausar kontrollen. Clear tar bort en egen buff.
+Välj färg under Indicator colors. Test visar färgen, /roddy off avslutar.
+Ordning, färger och val sparas i DaylightUI-profilen.
 Alla prästers singel- och gruppbuffar räknas. Dolda buffuppgifter,
 döda, frånkopplade och ej synliga spelare kan ge en tom ruta.
 Testa med /roddy fort och /roddy spirit. Avsluta med /roddy off.

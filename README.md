@@ -2,14 +2,14 @@
 
 **Roddy Tools was developed with assistance from OpenAI Codex.**
 
-A DaylightUI plugin for **WoW Forever** that tracks priest buffs and threat on party and raid frames, and restocks supplies when you visit a vendor.
+A DaylightUI plugin for **WoW Forever** that tracks priest spells, missing buffs and threat on party and raid frames, and restocks supplies when you visit a vendor.
 
-[Download RoddyTools 4.5.3](https://github.com/skijk/RoddyTools/blob/downloads/RoddyTools-4.5.3.zip?raw=true) · [Svensk guide](README.txt) · [All releases](https://github.com/skijk/RoddyTools/releases)
+[Download RoddyTools 4.6.0](https://github.com/skijk/RoddyTools/blob/downloads/RoddyTools-4.6.0.zip?raw=true) · [Svensk guide](README.txt) · [All releases](https://github.com/skijk/RoddyTools/releases)
 
 ## Installation
 
 1. Close WoW. Install DaylightUI and enable its Unit Frames module for party and raid indicators.
-2. Extract **RoddyTools-4.5.3.zip** into `_forever_/Interface/AddOns/`. Check that the file is at `AddOns/RoddyTools/RoddyTools.toc` with no extra folder in between.
+2. Extract **RoddyTools-4.6.0.zip** into `_forever_/Interface/AddOns/`. Check that the file is at `AddOns/RoddyTools/RoddyTools.toc` with no extra folder in between.
 3. Enable Roddy Tools at character selection. In game, type `/roddy` or `/roddy stock` outside combat.
 
 **Upgrading from RoddyRaidAuras?** Remove the old addon folder before launching the game. Keep your WTF folder. Roddy Tools uses the original DaylightUI profile key so your settings carry over.
@@ -21,10 +21,19 @@ Open **DaylightUI → Plugins → Roddy Tools** to adjust colors, positions and 
 | Indicator | What it shows |
 | --- | --- |
 | Renew and Prayer of Mending | Separate markers for your casts and other priests’ casts. Disable overlapping DaylightUI markers if you see duplicates. |
-| Missing buffs | Green when Fortitude is missing, orange when only Spirit is missing. Fortitude takes priority when both are missing. |
+| Missing buffs | One square for the first missing buff in your list. Fortitude (green) and Spirit (orange) are enabled by default. |
 | Threat | A red aggro dot that works independently of DaylightUI’s aggro border. |
 
 For debuff tooltips, enable **Debuff tooltip on hover** in DaylightUI and choose a position under **Display** in Roddy Tools. Party and raid frames share this setting. For **Below icon** and **Below left**, adjust **Debuff tooltip gap** from 0 to 160 (default 36). Locked icons update after combat.
+
+## Missing Buffs
+
+Open **/roddy → Missing Buffs**. Enter a helpful aura’s spell ID in a **Custom** slot and click **Save** or press Enter. Check the displayed name. Matching uses the localized buff name and accepts any caster. Choose buffs you expect on everyone, since each enabled check applies to all visible group members.
+
+- Use **Up** and **Down** to change priority. For example, move Spirit above Fortitude to show orange when both are missing.
+- Toggle a check to pause it. **Clear** removes a custom spell. You can add four custom buffs per profile.
+- Pick a color under **Indicator colors**. Click **Test** to preview it and click again to stop. Colors stay with their buffs when reordered.
+- Hidden or unreadable aura data cannot confirm a missing buff.
 
 ## Auto Restock
 

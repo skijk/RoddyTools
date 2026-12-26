@@ -125,7 +125,7 @@ local function layoutThreat(t)
     end
     displayThreat(t)
 end
--- One slot, Fortitude always wins. Unknown aura data is not a missing buff.
+-- One slot, First known missing buff wins. Unknown aura data is not a missing buff.
 defaults.missingOn=true
 defaults.missingPoint="RIGHT"
 defaults.missingX=-2
@@ -155,21 +155,57 @@ local function pair(u,a,an,b,bn)
     if second then return true end
     if first==false and second==false then return false end
 end
-local function missing(u)
+local buffs={"fort","spirit","custom1","custom2","custom3","custom4"}
+local labels={"Fortitude","Spirit","Custom 1","Custom 2","Custom 3","Custom 4"}
+local customColors={{.2,.8,1},{1,.35,.7},{1,.88,.2},{.65,.45,1}}
+defaults.buffOrder="123456"
+for i,k in ipairs(buffs) do
+    defaults[k.."Enabled"]=true
+    if i>2 then
+        defaults[k.."ID"]=0
+        defaults[k.."Color"]=customColors[i-2]
+    end
+end
+local function order()
+    local s=get("buffOrder")
+    if type(s)~="string" or #s~=#buffs then return defaults.buffOrder end
+    for i=1,#buffs do
+        if not s:find(tostring(i),1,true) then return defaults.buffOrder end
+    end
+    return s
+end
+local function tracked()
+    local list={}
+    local s=order()
+    for pos=1,#s do
+        local k=buffs[tonumber(s:sub(pos,pos))]
+        local id=k~="fort" and k~="spirit" and get(k.."ID") or 0
+        if get(k.."Enabled") and (k=="fort" or k=="spirit" or id>0) then
+            list[#list+1]={key=k,id=id}
+        end
+    end
+    return list
+end
+local function missing(u,list)
     if not UnitIsVisible(u) or not UnitIsConnected(u) or UnitIsDeadOrGhost(u) or not UnitIsPlayer(u) then return end
-    local fort=pair(u,1243,"Power Word: Fortitude",21562,"Prayer of Fortitude")
-    if fort==false then return "fort" end
-    if fort and pair(u,14752,"Divine Spirit",27681,"Prayer of Spirit")==false then return "spirit" end
+    for _,entry in ipairs(list) do
+        local k=entry.key
+        local present
+        if k=="fort" then present=pair(u,1243,"Power Word: Fortitude",21562,"Prayer of Fortitude")
+        elseif k=="spirit" then present=pair(u,14752,"Divine Spirit",27681,"Prayer of Spirit")
+        elseif buffName(entry.id) then present=hasBuff(u,entry.id) end
+        if present==false then return k end
+    end
 end
 local function checkMissing(t)
     local f=t.missing
     if not f then return end
     local which
     if t.watch and (t.preview or t.unit) then
-        if test=="fort" or test=="spirit" then which=test
-        elseif t.preview then which="fort"
+        if test and t[test.."RGB"] then which=test
+        elseif t.preview then which=t.tracked[1] and t.tracked[1].key
         else
-            local ok,result=pcall(missing,t.unit)
+            local ok,result=pcall(missing,t.unit,t.tracked)
             if ok then which=result end
         end
     end
@@ -183,8 +219,8 @@ local function layoutMissing(t)
     local f=t.missing or t.holder:CreateTexture(nil,"OVERLAY",nil,6)
     t.missing=f
     t.watch=get(t.kind) and get("missingOn")
-    t.fortRGB=get("fortColor")
-    t.spiritRGB=get("spiritColor")
+    t.tracked=tracked()
+    for _,k in ipairs(buffs) do t[k.."RGB"]=get(k.."Color") end
     local point=get("missingPoint")
     local size=get("missingSize")
     f:ClearAllPoints()
@@ -492,13 +528,13 @@ local function toggle(mode)
 end
 groups[1]={label="Display",items={
     {type="toggle",key="raid",label="Raid frames",desc="Applies to Raid 10, 20 and 40."},
-    {type="toggle",key="party",label="Party frames"},
+    {type="toggle",key="party",label="Party frames",desc="Show enabled indicators on Daylight UI party frames, independently of raid frames."},
     {type="dropdown",key="debuffAnchor",label="Debuff tooltip position",values=anchors,
      desc="Party and raid debuffs only. Enable Debuff tooltip on hover in DUI. Locked icons update after combat."},
     {type="slider",key="debuffGap",label="Debuff tooltip gap",min=0,max=160,step=1,desc="Extra space below the icon for Below left and Below icon."},
-    {type="button",label="Test other priests",func=function() toggle("other") end},
-    {type="button",label="Test my spells",func=function() toggle("mine") end},
-    {type="button",label="End test",func=function() toggle(false) end},
+    {type="button",label="Test other priests",desc="Preview another priest’s Renew and Prayer of Mending. Click again to stop.",func=function() toggle("other") end},
+    {type="button",label="Test my spells",desc="Preview your own Renew and Prayer of Mending. Click again to stop.",func=function() toggle("mine") end},
+    {type="button",label="End test",desc="Return all indicators to live group data.",func=function() toggle(false) end},
 }}
 for _,a in ipairs(specs) do
     local k=a[1]
@@ -511,12 +547,12 @@ for _,a in ipairs(specs) do
     defaults[k.."Size"]=8
     groups[#groups+1]={label=a[2],items={
         {type="toggle",key=k.."On",label="Show square",desc=a[4] and "Leave off if Daylight UI already shows your spell." or "Only spells cast by someone else."},
-        {type="color",key=k.."Color",label="Color"},
-        {type="dropdown",key=k.."Point",label="Corner",values=points},
-        {type="slider",key=k.."Border",label="Black border",min=0,max=4,step=1},
-        {type="slider",key=k.."Size",label="Size",min=2,max=32,step=1},
-        {type="slider",key=k.."X",label="X inward",min=-40,max=100,step=1},
-        {type="slider",key=k.."Y",label="Y inward",min=-40,max=100,step=1},
+        {type="color",key=k.."Color",label="Color",desc="Choose the square color for this spell and caster."},
+        {type="dropdown",key=k.."Point",label="Corner",desc="Anchor the square to this corner of each unit frame.",values=points},
+        {type="slider",key=k.."Border",label="Black border",desc="Set the thickness of the dark outline around the indicator. Set to 0 to hide it.",min=0,max=4,step=1},
+        {type="slider",key=k.."Size",label="Size",desc="Set the width and height of this spell square.",min=2,max=32,step=1},
+        {type="slider",key=k.."X",label="X inward",desc="Move horizontally from the chosen corner toward the center. Negative values move outward.",min=-40,max=100,step=1},
+        {type="slider",key=k.."Y",label="Y inward",desc="Move vertically from the chosen corner toward the center. Negative values move outward.",min=-40,max=100,step=1},
     }}
 end
 for _,k in ipairs(levels) do
@@ -531,27 +567,124 @@ for _,k in ipairs(levels) do
     local mode=k
     groups[#groups+1]={label=red and "Aggro" or "Threat warning",items={
         {type="toggle",key=k.."On",label="Show dot",desc=red and "Reads unit threat directly. Turn off Aggro colors in DUI to hide its border." or "Only when DUI reports a warning. DUI normally warns on your own frames only."},
-        {type="color",key=k.."Color",label="Dot color"},
-        {type="dropdown",key=k.."Point",label="Position",values=threatPoints},
-        {type="slider",key=k.."Border",label="Black border",min=0,max=4,step=1},
-        {type="slider",key=k.."Size",label="Dot size",min=3,max=32,step=1},
-        {type="slider",key=k.."X",label="X (right +)",min=-100,max=100,step=1},
-        {type="slider",key=k.."Y",label="Y (up +)",min=-100,max=100,step=1},
-        {type="button",label=red and "Test aggro" or "Test warning",func=function() toggle(mode) end},
+        {type="color",key=k.."Color",label="Dot color",desc="Choose the color for this threat level."},
+        {type="dropdown",key=k.."Point",label="Position",desc="Choose the anchor on the unit frame. Fine-tune it with the X and Y offsets.",values=threatPoints},
+        {type="slider",key=k.."Border",label="Black border",desc="Set the thickness of the dark outline around the indicator. Set to 0 to hide it.",min=0,max=4,step=1},
+        {type="slider",key=k.."Size",label="Dot size",desc="Adjust the diameter of this threat indicator.",min=3,max=32,step=1},
+        {type="slider",key=k.."X",label="X (right +)",desc="Move right with positive values or left with negative values.",min=-100,max=100,step=1},
+        {type="slider",key=k.."Y",label="Y (up +)",desc="Move up with positive values or down with negative values.",min=-100,max=100,step=1},
+        {type="button",label=red and "Test aggro" or "Test warning",desc="Preview the enabled dot without generating threat. Click again to stop.",func=function() toggle(mode) end},
     }}
 end
 groups[#groups+1]={label="Missing buffs",items={
-    {type="toggle",key="missingOn",label="Show missing buffs",desc="Fortitude takes priority. Any priest can supply either buff."},
-    {type="color",key="fortColor",label="Missing Fortitude"},
-    {type="color",key="spiritColor",label="Missing Spirit"},
-    {type="dropdown",key="missingPoint",label="Position",values=threatPoints},
-    {type="slider",key="missingBorder",label="Black border",min=0,max=4,step=1},
-        {type="slider",key="missingSize",label="Square size",min=2,max=32,step=1},
-    {type="slider",key="missingX",label="X (right +)",min=-100,max=100,step=1},
-    {type="slider",key="missingY",label="Y (up +)",min=-100,max=100,step=1},
-    {type="button",label="Test missing Fortitude",func=function() toggle("fort") end},
-    {type="button",label="Test missing Spirit",func=function() toggle("spirit") end},
+    {type="toggle",key="missingOn",label="Show missing buffs",desc="Show one square for the first missing buff in priority order. Any caster counts."},
+    {type="dropdown",key="missingPoint",label="Position",desc="Choose the anchor on the unit frame. Fine-tune it with the X and Y offsets.",values=threatPoints},
+    {type="slider",key="missingBorder",label="Black border",desc="Set the thickness of the dark outline around the indicator. Set to 0 to hide it.",min=0,max=4,step=1},
+    {type="slider",key="missingSize",label="Square size",desc="Set the size of the shared square for all missing buffs.",min=2,max=32,step=1},
+    {type="slider",key="missingX",label="X (right +)",desc="Move right with positive values or left with negative values.",min=-100,max=100,step=1},
+    {type="slider",key="missingY",label="Y (up +)",desc="Move up with positive values or down with negative values.",min=-100,max=100,step=1},
 }}
+local function buildPriority(row)
+    local rows={}
+    local function save(path,value)
+        if InCombatLockdown() then say("Change buff settings outside combat.");return end
+        api.For(key).Set(scope,path,value)
+        api.RefreshOptions()
+    end
+    local function move(index,delta)
+        local s=order()
+        local pos=s:find(tostring(index),1,true)
+        local dest=pos+delta
+        if dest<1 or dest>#s then return end
+        local left=math.min(pos,dest)
+        save("buffOrder",s:sub(1,left-1)..s:sub(left,left+1):reverse()..s:sub(left+2))
+    end
+    for i,k in ipairs(buffs) do
+        local r=CreateFrame("Frame",nil,row)
+        rows[i]=r
+        r:SetHeight(38)
+        local function anchor(w,x)
+            local side=x<0 and "RIGHT" or "LEFT"
+            w:SetPoint(side,r,side,x,0)
+            return w
+        end
+        local function button(x,text,desc,fn)
+            local b=anchor(api.Button(r,text,25),x)
+            b:SetWidth(58)
+            b:SetScript("OnClick",fn)
+            ns.tip(b,text,desc)
+        end
+        local sw=anchor(api.Switch(r),0)
+        sw:SetScript("OnClick",function() save(k.."Enabled",not get(k.."Enabled")) end)
+        ns.tip(sw,labels[i],"Pause this check without losing its color, spell or priority.")
+        local chip=anchor(r:CreateTexture(nil,"ARTWORK"),44)
+        chip:SetSize(12,12)
+        local title=anchor(api.Text(r,"body","LEFT"),66)
+        title:SetWordWrap(false)
+        title:SetPoint("RIGHT",r,"RIGHT",i>2 and -408 or -200,0)
+        local box
+        if i>2 then
+            box=anchor(api.Input(r,{numeric=true,maxLetters=10,hint="Spell ID",height=25}),-294)
+            box:SetWidth(104)
+            ns.tip(box,"Buff spell ID","Enter the ID of the helpful aura. Any caster counts. Press Enter or Save to apply.")
+            local function apply()
+                local id=tonumber(box:GetText())
+                if not id or id<1 or id>2147483647 or not buffName(id) then
+                    say("Unknown spell. Enter a valid buff spell ID.");return
+                end
+                box:ClearFocus()
+                save(k.."ID",id)
+            end
+            box:SetScript("OnEnterPressed",apply)
+            button(-230,"Save","Track this spell by its localized buff name on all enabled frames.",apply)
+            button(-166,"Clear","Remove the spell from this slot. Keep its color and priority.",function()
+                box:ClearFocus()
+                save(k.."ID",0)
+            end)
+        end
+        button(-102,"Test","Preview this color on enabled frames. Click again to stop.",function() toggle(k) end)
+        local function arrow(x,text,delta)
+            local b=anchor(api.Button(r,text,25),x)
+            b:SetWidth(46)
+            b:SetScript("OnClick",function() move(i,delta) end)
+            ns.tip(b,text,"Move this buff one place. The first missing buff sets the square color.")
+            return b
+        end
+        local up,down=arrow(-52,"Up",-1),arrow(-1,"Down",1)
+        function r.fill(pos)
+            r:ClearAllPoints()
+            local y=-4-(pos-1)*38
+            r:SetPoint("TOPLEFT",row,"TOPLEFT",16,y)
+            r:SetPoint("TOPRIGHT",row,"TOPRIGHT",-16,y)
+            up:SetShown(pos>1)
+            down:SetShown(pos<#buffs)
+            sw.SetOn(get(k.."Enabled"))
+            local c=get(k.."Color")
+            chip:SetColorTexture(c[1],c[2],c[3],1)
+            local text=labels[i]
+            if box then
+                local id=get(k.."ID")
+                if not box:HasFocus() then box:SetText(id>0 and tostring(id) or "") end
+                if id>0 then text=text.." · "..(buffName(id) or tostring(id)) end
+            end
+            title:SetText(text)
+        end
+    end
+    function row.fill()
+        local s=order()
+        for pos=1,#s do rows[tonumber(s:sub(pos,pos))].fill(pos) end
+    end
+    row.fill()
+end
+local priority={label="Buff priority",wide=true,items={{
+    type="custom",label="Tracked buffs",height=function() return 8+38*#buffs end,
+    build=buildPriority,update=function(row) row.fill() end,
+}}}
+local palette={label="Indicator colors",items={}}
+for i,k in ipairs(buffs) do
+    palette.items[i]={type="color",key=k.."Color",label=labels[i],
+        desc="Square color when "..labels[i].." is the first missing buff. The color follows the buff when reordered."}
+end
 local function start()
     if started then refresh();return end
     started=true
@@ -643,7 +776,7 @@ end
 dui:RegisterModule(scope,{plugin=key,label="Roddy Tools",defaults=defaults,
     options={pages={
         {id="main",label="Raid Indicators",desc="Renew and Prayer of Mending by caster.",groups={groups[1],groups[2],groups[3],groups[4],groups[5]}},
-        {id="missing",label="Missing Buffs",desc="Fortitude takes priority over Spirit.",groups={groups[8]}},
+        {id="missing",label="Missing Buffs",desc="First missing buff wins. Use Up and Down to change priority. Enter a buff spell ID in any custom slot.",groups={priority,groups[8],palette}},
         {id="threat",label="Threat Indicators",desc="The red dot works independently of the Daylight UI border.",groups={groups[6],groups[7]}},
         ns.stockPage,
     }},
@@ -672,12 +805,12 @@ SlashCmdList.RODDYRAIDAURAS=function(msg)
     elseif msg=="tips" then
         local count=0
         for _ in pairs(tipButtons) do count=count+1 end
-        say("4.5.3 "..tostring(tipAnchor).." gap="..tostring(tipGap).." buttons="..count.." placed="..placed.." last="..lastTip)
+        say("4.6.0 "..tostring(tipAnchor).." gap="..tostring(tipGap).." buttons="..count.." placed="..placed.." last="..lastTip)
     elseif msg=="check" then
         local n=0
         local flags={}
         for _,a in ipairs(specs) do flags[#flags+1]=a[1].."="..tostring(get(a[1].."On")) end
-        say("4.5.3 combat="..tostring(not not InCombatLockdown()).." party="..tostring(get("party")).." raid="..tostring(get("raid")).." "..table.concat(flags," "))
+        say("4.6.0 combat="..tostring(not not InCombatLockdown()).." party="..tostring(get("party")).." raid="..tostring(get("raid")).." "..table.concat(flags," "))
         for _,t in pairs(tiles) do
             if t.unit and not t.preview and t.holder:IsVisible() and (not UnitExists("target") or plain(UnitIsUnit(t.unit,"target")) or plain(UnitIsUnit(t.unit,"player"))) then
                 n=n+1
