@@ -1,9 +1,10 @@
 Roddy Tools (DaylightUI Plugin)
-Version 4.5.2 • WoW Forever
+Version 4.5.3 • WoW Forever
 Roddy Tools har utvecklats med hjälp av OpenAI Codex.
-Debuff tooltip gap styr avståndet nedåt för Below icon och Below left. Standard 36. /rra tips visar diagnostik.
-4.5.1 • Skyddade svar från UnitIsUnit hanteras vid buffuppdateringar och /rra check.
-/rra → Display → Debuff tooltip position. Standard är Below left (Grid2). Aktivera Debuff tooltip on hover i DUI. Samma val gäller party och raid. Låsta ikoner uppdateras efter strid.
+Använd /roddy för inställningar och /roddy stock för Auto Restock. Äldre makron med /rra och /rstock fungerar fortfarande.
+Debuff tooltip gap styr avståndet nedåt för Below icon och Below left. Standard 36. /roddy tips visar diagnostik.
+4.5.1 • Skyddade svar från UnitIsUnit hanteras vid buffuppdateringar och /roddy check.
+/roddy → Display → Debuff tooltip position. Standard är Below left (Grid2). Aktivera Debuff tooltip on hover i DUI. Samma val gäller party och raid. Låsta ikoner uppdateras efter strid.
 Aggro uppdateras vid händelser och ramändringar. Ingen periodisk aggrokontroll.
 Nyhet • Black border på varje indikator. Standard 1, välj 0 för att stänga av. Fortitude och Spirit delar inställning.
 
@@ -13,7 +14,7 @@ Starta WoW med DaylightUI, Unit Frames och Roddy Tools aktiverade.
 Pluginet använder samma interna modulnamn för DUI-profilen som RRA 3.2.
 Kör inte båda versionerna samtidigt.
 
-Plugins > Roddy Tools > Auto Restock eller /rstock
+Plugins > Roddy Tools > Auto Restock eller /roddy stock
 Varje karaktär börjar med tom lista och Auto-buy av.
 1. Klicka i föremålsfältet och Shift-klicka på ett föremål eller skriv Item ID.
 2. Ange önskat totalantal i väskorna och klicka Add / set.
@@ -29,7 +30,7 @@ stoppar påfyllningen. Kostnadstaket gäller bara Roddy Tools och inte
 reparationer, manuella köp eller andra addons. Undvik parallell auto-buy.
 Automatisk reparation finns redan i DUI > Bags > Vendors > Repair automatically.
 
-Plugins > Roddy Tools > Raid Indicators eller /rra
+Plugins > Roddy Tools > Raid Indicators eller /roddy
 Standard för att komplettera DUI
 Låt DUI visa egen Renew i grönt och egen Mending i orange.
 RRA visar andras Renew i gult (övre vänster, X 11 Y 2) och andras
@@ -38,9 +39,9 @@ Justera offset efter dina egna DUI-rutor. Positiva värden flyttar inåt.
 Vill du samla alla fyra i pluginet, stäng av motsvarande indikatorer
 i DUI och slå på My Renew och My Mending i pluginet.
 
-Test other priests eller /rra test visar aktiverade markörer för andra.
-Test my spells eller /rra mine kräver att egna markörer är aktiverade i RRA.
-Avsluta med End test eller /rra off. Testet upphör vid strid.
+Test other priests eller /roddy test visar aktiverade markörer för andra.
+Test my spells eller /roddy mine kräver att egna markörer är aktiverade i RRA.
+Avsluta med End test eller /roddy off. Testet upphör vid strid.
 Förhandsvisningar är exempel. Kontrollera verkliga buffar med en annan
 präst i grupp. Pluginet använder klientens filter PLAYER och !PLAYER.
 Förändringar av layout under strid skjuts upp tills striden är över.
@@ -51,26 +52,26 @@ för att dölja den röda ramen. Låt Aggro > Show dot vara aktivt i
 Roddy Tools > Threat Indicators. Vid dold hotstatus visas ingen röd prick.
 DUI dokumenterar warn enbart för egna ramar. RRA visar bara signaler
 som DUI skickar för party- och raidramar. X ökar åt höger och Y uppåt.
-/rra aggro testar placeringen. /rra warn kräver aktiverad varning.
-/rra off avslutar. Testet simulerar en signal utan att skapa verklig aggro.
+/roddy aggro testar placeringen. /roddy warn kräver aktiverad varning.
+/roddy off avslutar. Testet simulerar en signal utan att skapa verklig aggro.
 
 3.2 • Missing buffs
-Skriv /rra och välj Missing buffs. Samma ruta för båda buffarna.
+Skriv /roddy och välj Missing buffs. Samma ruta för båda buffarna.
 Grön om Fortitude saknas, även när båda saknas.
 Orange om Fortitude finns men Spirit saknas. Ingen ruta när båda finns.
 Alla prästers singel- och gruppbuffar räknas. Dolda buffuppgifter,
 döda, frånkopplade och ej synliga spelare kan ge en tom ruta.
-Testa med /rra fort och /rra spirit. Avsluta med /rra off.
+Testa med /roddy fort och /roddy spirit. Avsluta med /roddy off.
 
 4.2 • Party och raid
-/rra all aktiverar party, raid och alla fyra Renew- och Mending-rutor
+/roddy all aktiverar party, raid och alla fyra Renew- och Mending-rutor
 i aktuell DUI-profil. Färger och placering behålls. Kommandot är valfritt.
 Om DUI visar samma buffar, stäng av motsvarande indikatorer där.
-Utanför testläge, markera en buffad spelare och skriv /rra check.
+Utanför testläge, markera en buffad spelare och skriv /roddy check.
 scan=true betyder att läsningen kördes, inte att alla buffar är läsbara.
 
 4.3 • Strid
 Spelets egna buffilter hålls aktiva även när direktavläsningen fungerar.
-/rra check visar on när ett filter är aktiverat, inte att buffen finns.
+/roddy check visar on när ett filter är aktiverat, inte att buffen finns.
 error betyder att klienten rapporterat ett fel. not-built betyder att
 indikatorn ännu inte har kunnat skapas. Testa på en riktig gruppmedlem.

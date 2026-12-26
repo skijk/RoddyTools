@@ -488,7 +488,7 @@ local function toggle(mode)
     if InCombatLockdown() then say("Test unavailable in combat.");return end
     if test==mode then test=false else test=mode end
     refresh()
-    say(test and "Test active. Use /rra off to stop." or "Test off.")
+    say(test and "Test active. Use /roddy off to stop." or "Test off.")
 end
 groups[1]={label="Display",items={
     {type="toggle",key="raid",label="Raid frames",desc="Applies to Raid 10, 20 and 40."},
@@ -648,26 +648,36 @@ dui:RegisterModule(scope,{plugin=key,label="Roddy Tools",defaults=defaults,
         ns.stockPage,
     }},
     OnEnable=start,OnSettingChanged=refresh,OnSettingsChanged=refresh,OnStyleChanged=refresh})
-SLASH_RODDYRAIDAURAS1="/rra"
+SLASH_RODDYSTOCK1="/rstock"
+local function openStock()
+    if not InCombatLockdown() then api.OpenOptions(scope..".stock") end
+end
+
+SlashCmdList.RODDYSTOCK=openStock
+SLASH_RODDYRAIDAURAS1="/roddy"
+SLASH_RODDYRAIDAURAS2="/rra"
 SlashCmdList.RODDYRAIDAURAS=function(msg)
-    if msg=="all" then
-        if InCombatLockdown() then say("Use /rra all outside combat.");return end
+    msg=(msg or ""):match("^%s*(.-)%s*$"):lower()
+    if msg=="stock" then
+        openStock()
+    elseif msg=="all" then
+        if InCombatLockdown() then say("Use /roddy all outside combat.");return end
         local me=api.For(key)
         test=false
         for _,k in ipairs({"party","raid","myRenewOn","myMendingOn","otherRenewOn","otherMendingOn"}) do
             me.Set(scope,k,true)
         end
         refresh()
-        say("Party and raid indicators enabled. Use /rra check to inspect.")
+        say("Party and raid indicators enabled. Use /roddy check to inspect.")
     elseif msg=="tips" then
         local count=0
         for _ in pairs(tipButtons) do count=count+1 end
-        say("4.5.2 "..tostring(tipAnchor).." gap="..tostring(tipGap).." buttons="..count.." placed="..placed.." last="..lastTip)
+        say("4.5.3 "..tostring(tipAnchor).." gap="..tostring(tipGap).." buttons="..count.." placed="..placed.." last="..lastTip)
     elseif msg=="check" then
         local n=0
         local flags={}
         for _,a in ipairs(specs) do flags[#flags+1]=a[1].."="..tostring(get(a[1].."On")) end
-        say("4.5.2 combat="..tostring(not not InCombatLockdown()).." party="..tostring(get("party")).." raid="..tostring(get("raid")).." "..table.concat(flags," "))
+        say("4.5.3 combat="..tostring(not not InCombatLockdown()).." party="..tostring(get("party")).." raid="..tostring(get("raid")).." "..table.concat(flags," "))
         for _,t in pairs(tiles) do
             if t.unit and not t.preview and t.holder:IsVisible() and (not UnitExists("target") or plain(UnitIsUnit(t.unit,"target")) or plain(UnitIsUnit(t.unit,"player"))) then
                 n=n+1
@@ -695,9 +705,4 @@ SlashCmdList.RODDYRAIDAURAS=function(msg)
     elseif msg=="mine" then toggle("mine")
     elseif msg=="off" then toggle(false)
     elseif not InCombatLockdown() then api.OpenOptions(scope..".main") end
-end
-
-SLASH_RODDYSTOCK1="/rstock"
-SlashCmdList.RODDYSTOCK=function()
-    if not InCombatLockdown() then api.OpenOptions(scope..".stock") end
 end
