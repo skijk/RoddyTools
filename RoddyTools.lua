@@ -544,6 +544,52 @@ local function applyAnchor(btn)
         end
     end
 end
+-- Reach native buttons even when DaylightUI never reports an aura paint.
+local scan={frames=0,containers=0,buttons=0,errors=0}
+local function scanChildren(parent,depth)
+    if not parent.GetChildren or (parent.IsForbidden and parent:IsForbidden()) then return end
+    for _,child in ipairs({parent:GetChildren()}) do
+        if plain(child) and not (child.IsForbidden and child:IsForbidden()) then
+            if depth==0 then
+                if plain(child.dluiKind)=="gdebuff" then
+                    scan.containers=scan.containers+1
+                    scanChildren(child,1)
+                end
+            elseif child.SetTooltipAnchorPoint then
+                scan.buttons=scan.buttons+1
+                tipButtons[child]=true
+                applyAnchor(child)
+            elseif depth<3 and not plain(child.dluiKind) then
+                scanChildren(child,depth+1)
+            end
+        end
+    end
+end
+local function framePath(obj)
+    local names={}
+    for i=1,5 do
+        if not plain(obj) or obj==UIParent then break end
+        if obj.IsForbidden and obj:IsForbidden() then return "restricted" end
+        names[i]=plain(obj.dluiKind) or (tiles[obj] and tiles[obj].kind)
+            or (obj.GetObjectType and plain(obj:GetObjectType())) or "?"
+        obj=obj.GetParent and obj:GetParent()
+    end
+    return names[1] and table.concat(names,"/") or "-"
+end
+local function inspectTip()
+    local focus=GetMouseFoci and plain(GetMouseFoci())
+    say("shown="..tostring(GameTooltip:IsShown()).." owner="..framePath(GameTooltip:GetOwner()).." mouse="..framePath(focus and focus[1]))
+end
+local function scanTips()
+    if not tipAnchor or InCombatLockdown() then return end
+    scan.frames,scan.containers,scan.buttons,scan.errors=0,0,0,0
+    for frame,t in pairs(tiles) do
+        if not t.preview and not t.pet then
+            scan.frames=scan.frames+1
+            if not pcall(scanChildren,frame,0) then scan.errors=scan.errors+1 end
+        end
+    end
+end
 local function paintTip(btn,_,info)
     paintCalls=paintCalls+1
     if not info or not info.tile or info.frame~="gdebuff" or info.helpful then return end
@@ -561,6 +607,7 @@ local function setTips()
     if not reapplyTips and tipHandle and tipAnchor==anchor and tipGap==gap then return end
     tipGap=gap
     tipAnchor=anchor
+    scanTips()
     local me=api.For and api.For(key)
     if not me or not me.Paint or not api.Off then return end
     -- Registering again replays DaylightUI's painter on already-created icons.
@@ -593,6 +640,7 @@ local function scheduleTips(world)
                 restoreTips()
             else
                 for btn in pairs(tipButtons) do applyAnchor(btn) end
+                scanTips()
                 if GameTooltip then tryTip(GameTooltip) end
             end
         end
@@ -932,15 +980,23 @@ SlashCmdList.RODDYRAIDAURAS=function(msg)
     elseif msg=="tips reset" then
         restoreTips()
         say(reapplyTips and "Tooltip refresh pending." or "Reapplied tooltip settings.")
+    elseif msg=="tips probe" then
+        say("Hover a group debuff now. Checking in 3 seconds.")
+        C_Timer.After(3,function()
+            if not pcall(inspectTip) then say("Tooltip inspection unavailable.") end
+            SlashCmdList.RODDYRAIDAURAS("tips")
+        end)
     elseif msg=="tips" then
+        scanTips()
+        say("frames="..scan.frames.." containers="..scan.containers.." native="..scan.buttons.." errors="..scan.errors.." painter="..tostring(not not tipHandle).." combat="..tostring(not not InCombatLockdown()))
         local count=0
         for _ in pairs(tipButtons) do count=count+1 end
-        say("4.6.2-beta.5 "..tostring(tipAnchor).." gap="..tostring(tipGap).." buttons="..count.." hover="..discovered.." paints="..paintCalls.." passes="..passes.." matched="..matched.." placed="..placed.." last="..lastTip)
+        say("4.6.2-beta.6 "..tostring(tipAnchor).." gap="..tostring(tipGap).." buttons="..count.." hover="..discovered.." paints="..paintCalls.." passes="..passes.." matched="..matched.." placed="..placed.." last="..lastTip)
     elseif msg=="check" then
         local n=0
         local flags={}
         for _,a in ipairs(specs) do flags[#flags+1]=a[1].."="..tostring(get(a[1].."On")) end
-        say("4.6.2-beta.5 petRenew="..tostring(get("petRenew")).." petMending="..tostring(get("petMending")).." combat="..tostring(not not InCombatLockdown()).." party="..tostring(get("party")).." raid="..tostring(get("raid")).." "..table.concat(flags," "))
+        say("4.6.2-beta.6 petRenew="..tostring(get("petRenew")).." petMending="..tostring(get("petMending")).." combat="..tostring(not not InCombatLockdown()).." party="..tostring(get("party")).." raid="..tostring(get("raid")).." "..table.concat(flags," "))
         for _,t in pairs(tiles) do
             if t.unit and not t.preview and t.holder:IsVisible() and (not UnitExists("target") or plain(UnitIsUnit(t.unit,"target")) or plain(UnitIsUnit(t.unit,"player"))) then
                 n=n+1
