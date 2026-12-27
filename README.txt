@@ -1,4 +1,4 @@
-Roddy Tools 4.7.1-test.2 för DaylightUI (WoW Forever)
+Roddy Tools 4.7.1 för DaylightUI (WoW Forever)
 
 Se vem som har Renew eller Prayer of Mending, saknar en buff eller har aggro. Auto Restock köper det som fattas upp till antalet du valt.
 

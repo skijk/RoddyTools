@@ -1034,12 +1034,12 @@ SlashCmdList.RODDYRAIDAURAS=function(msg)
         say("frames="..scan.frames.." containers="..scan.containers.." native="..scan.buttons.." errors="..scan.errors.." painter="..tostring(not not tipHandle).." combat="..tostring(not not InCombatLockdown()))
         local count=0
         for _ in pairs(tipButtons) do count=count+1 end
-        say("4.7.1-test.2 "..tostring(tipAnchor).." gap="..tostring(tipGap).." buttons="..count.." hover="..discovered.." paints="..paintCalls.." passes="..passes.." matched="..matched.." placed="..placed.." failures="..failures.." last="..lastTip)
+        say("4.7.1 "..tostring(tipAnchor).." gap="..tostring(tipGap).." buttons="..count.." hover="..discovered.." paints="..paintCalls.." passes="..passes.." matched="..matched.." placed="..placed.." failures="..failures.." last="..lastTip)
     elseif msg=="check" then
         local n=0
         local flags={}
         for _,a in ipairs(specs) do flags[#flags+1]=a[1].."="..tostring(get(a[1].."On")) end
-        say("4.7.1-test.2 petRenew="..tostring(get("petRenew")).." petMending="..tostring(get("petMending")).." combat="..tostring(not not InCombatLockdown()).." party="..tostring(get("party")).." raid="..tostring(get("raid")).." "..table.concat(flags," "))
+        say("4.7.1 petRenew="..tostring(get("petRenew")).." petMending="..tostring(get("petMending")).." combat="..tostring(not not InCombatLockdown()).." party="..tostring(get("party")).." raid="..tostring(get("raid")).." "..table.concat(flags," "))
         for _,t in pairs(tiles) do
             if t.unit and not t.preview and t.holder:IsVisible() and (not UnitExists("target") or plain(UnitIsUnit(t.unit,"target")) or plain(UnitIsUnit(t.unit,"player"))) then
                 n=n+1

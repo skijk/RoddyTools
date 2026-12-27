@@ -2,7 +2,7 @@
 
 Boat and zeppelin timers, automatic restocking and party and raid indicators for WoW Forever.
 
-[Download 4.7.0](https://github.com/skijk/RoddyTools/blob/downloads/RoddyTools-4.7.0.zip?raw=true) · [Release notes](https://github.com/skijk/RoddyTools/releases/tag/v4.7.0) · [Svenska](README.txt)
+[Download 4.7.1](https://github.com/skijk/RoddyTools/blob/downloads/RoddyTools-4.7.1.zip?raw=true) · [Release notes](https://github.com/skijk/RoddyTools/releases/tag/v4.7.1) · [Svenska](README.txt)
 
 ## Transport Timer
 
@@ -32,8 +32,6 @@ This is the DaylightUI raid setup I use when healing on my priest. It replaces t
 1. **Back up Unit Frames first.** Run `/dui export`, keep **Unit Frames** selected and save the export string somewhere safe.
 2. Open `/roddy` → **Raid Indicators** → **Raid layout preset**.
 3. Click **Apply** next to **Roddy's Healer Priest** and confirm outside combat.
-
-The preset is available in [4.7.1-test.2](https://github.com/skijk/RoddyTools/blob/downloads/RoddyTools-4.7.1-test.2.zip?raw=true).
 
 ## Example layouts
 
