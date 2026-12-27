@@ -431,11 +431,28 @@ local tipHandle,tipAnchor,warned,tipGap
 defaults.debuffGap=36
 local tipButtons=setmetatable({},{__mode="k"})
 local tipHooked,lastTip,placed=false,"none",0
+local discovered,paintCalls=0,0
+-- DaylightUI can create native aura buttons without replaying our painter.
+-- Walk from the icon (or an overlay) up to its group debuff container.
 local function findButton(owner)
-    for i=1,4 do
+    local child,button
+    for i=1,6 do
         owner=plain(owner)
         if not owner then return end
+        if owner.IsForbidden and owner:IsForbidden() then return end
         if tipButtons[owner] then return owner end
+        local kind=plain(owner.dluiKind)
+        if kind then
+            if kind=="gdebuff" and child then
+                local btn=button or child
+                tipButtons[btn]=true
+                discovered=discovered+1
+                return btn
+            end
+            return
+        end
+        if owner.SetTooltipAnchorPoint then button=owner end
+        child=owner
         owner=owner.GetParent and owner:GetParent()
     end
 end
@@ -528,6 +545,7 @@ local function applyAnchor(btn)
     end
 end
 local function paintTip(btn,_,info)
+    paintCalls=paintCalls+1
     if not info or not info.tile or info.frame~="gdebuff" or info.helpful then return end
     if not btn then return end
     tipButtons[btn]=true
@@ -542,9 +560,9 @@ local function setTips()
     local gap=get("debuffGap")
     if not reapplyTips and tipHandle and tipAnchor==anchor and tipGap==gap then return end
     tipGap=gap
+    tipAnchor=anchor
     local me=api.For and api.For(key)
     if not me or not me.Paint or not api.Off then return end
-    tipAnchor=anchor
     -- Registering again replays DaylightUI's painter on already-created icons.
     reapplyTips=false
     if tipHandle then api.Off(tipHandle) end
@@ -917,12 +935,12 @@ SlashCmdList.RODDYRAIDAURAS=function(msg)
     elseif msg=="tips" then
         local count=0
         for _ in pairs(tipButtons) do count=count+1 end
-        say("4.6.2-beta.4 "..tostring(tipAnchor).." gap="..tostring(tipGap).." buttons="..count.." passes="..passes.." matched="..matched.." placed="..placed.." last="..lastTip)
+        say("4.6.2-beta.5 "..tostring(tipAnchor).." gap="..tostring(tipGap).." buttons="..count.." hover="..discovered.." paints="..paintCalls.." passes="..passes.." matched="..matched.." placed="..placed.." last="..lastTip)
     elseif msg=="check" then
         local n=0
         local flags={}
         for _,a in ipairs(specs) do flags[#flags+1]=a[1].."="..tostring(get(a[1].."On")) end
-        say("4.6.2-beta.4 petRenew="..tostring(get("petRenew")).." petMending="..tostring(get("petMending")).." combat="..tostring(not not InCombatLockdown()).." party="..tostring(get("party")).." raid="..tostring(get("raid")).." "..table.concat(flags," "))
+        say("4.6.2-beta.5 petRenew="..tostring(get("petRenew")).." petMending="..tostring(get("petMending")).." combat="..tostring(not not InCombatLockdown()).." party="..tostring(get("party")).." raid="..tostring(get("raid")).." "..table.concat(flags," "))
         for _,t in pairs(tiles) do
             if t.unit and not t.preview and t.holder:IsVisible() and (not UnitExists("target") or plain(UnitIsUnit(t.unit,"target")) or plain(UnitIsUnit(t.unit,"player"))) then
                 n=n+1
