@@ -1,5 +1,5 @@
 Roddy Tools (DaylightUI Plugin)
-Version 4.6.1 • WoW Forever
+Version 4.6.2-beta.1 • WoW Forever
 Roddy Tools har utvecklats med hjälp av OpenAI Codex.
 /roddy → Display → Mending on pets är på som standard. Aktivera önskade pet-ramar i DaylightUI. Din egen och andra prästers Mending visas på egna pets, partypets och raidpets oberoende av reglagen för spelare.
 Bilderna visar exempel på en egen konfiguration. DaylightUI visar ramar, rollikoner, debuffar och återstående tid. Pilarna visar Roddy Tools indikatorer för Renew, Prayer of Mending, saknade buffar och aggro. Roddy Tools kan även justera placering och avstånd för DaylightUI:s debuffverktygstips.

@@ -440,6 +440,8 @@ local function findButton(owner)
     end
 end
 local function positionTip(tip)
+    if tipAnchor~="ANCHOR_BOTTOMLEFT" and tipAnchor~="ANCHOR_BOTTOM" then return end
+    if tip.IsForbidden and tip:IsForbidden() then return end
     if not tip:IsShown() then return end
     local owner=plain(tip:GetOwner())
     local btn=findButton(owner)
@@ -448,13 +450,17 @@ local function positionTip(tip)
         if focus then btn=findButton(focus[1]) end
     end
     if not btn then return end
-    lastTip="matched"
-    if tipAnchor~="ANCHOR_BOTTOMLEFT" and tipAnchor~="ANCHOR_BOTTOM" then return end
-    if tip.IsForbidden and tip:IsForbidden() then return end
-    local gap=get("debuffGap")
     local left=tipAnchor=="ANCHOR_BOTTOMLEFT"
+    local point=left and "TOPRIGHT" or "TOP"
+    local relative=left and "BOTTOMLEFT" or "BOTTOM"
+    local gap=tipGap or defaults.debuffGap
+    if tip:GetNumPoints()==1 then
+        local p,target,r,x,y=tip:GetPoint(1)
+        if plain(target)==btn and plain(p)==point and plain(r)==relative
+            and plain(x)==0 and plain(y)==-gap then return end
+    end
     tip:ClearAllPoints()
-    tip:SetPoint(left and "TOPRIGHT" or "TOP",btn,left and "BOTTOMLEFT" or "BOTTOM",0,-gap)
+    tip:SetPoint(point,btn,relative,0,-gap)
     placed=placed+1
     lastTip="placed"
 end
@@ -468,6 +474,14 @@ local function hookTips()
         tryTip(tip)
         -- Allow the normal tooltip layout to finish, then recheck the current owner.
         if C_Timer then C_Timer.After(0,function() tryTip(tip) end) end
+    end)
+    -- A visible tooltip can change owner or get re-anchored without a new OnShow.
+    local elapsed=0
+    GameTooltip:HookScript("OnUpdate",function(tip,dt)
+        elapsed=elapsed+dt
+        if elapsed<.08 then return end
+        elapsed=0
+        tryTip(tip)
     end)
     tipHooked=true
 end
@@ -491,7 +505,7 @@ local function setTips()
     if not anchors[anchor] then anchor=defaults.debuffAnchor end
     hookTips()
     local gap=get("debuffGap")
-    if tipAnchor==anchor and tipGap==gap then return end
+    if tipHandle and tipAnchor==anchor and tipGap==gap then return end
     tipGap=gap
     local me=api.For and api.For(key)
     if not me or not me.Paint or not api.Off then return end
@@ -825,12 +839,12 @@ SlashCmdList.RODDYRAIDAURAS=function(msg)
     elseif msg=="tips" then
         local count=0
         for _ in pairs(tipButtons) do count=count+1 end
-        say("4.6.1 "..tostring(tipAnchor).." gap="..tostring(tipGap).." buttons="..count.." placed="..placed.." last="..lastTip)
+        say("4.6.2-beta.1 "..tostring(tipAnchor).." gap="..tostring(tipGap).." buttons="..count.." placed="..placed.." last="..lastTip)
     elseif msg=="check" then
         local n=0
         local flags={}
         for _,a in ipairs(specs) do flags[#flags+1]=a[1].."="..tostring(get(a[1].."On")) end
-        say("4.6.1 petMending="..tostring(get("petMending")).." combat="..tostring(not not InCombatLockdown()).." party="..tostring(get("party")).." raid="..tostring(get("raid")).." "..table.concat(flags," "))
+        say("4.6.2-beta.1 petMending="..tostring(get("petMending")).." combat="..tostring(not not InCombatLockdown()).." party="..tostring(get("party")).." raid="..tostring(get("raid")).." "..table.concat(flags," "))
         for _,t in pairs(tiles) do
             if t.unit and not t.preview and t.holder:IsVisible() and (not UnitExists("target") or plain(UnitIsUnit(t.unit,"target")) or plain(UnitIsUnit(t.unit,"player"))) then
                 n=n+1
