@@ -427,7 +427,7 @@ local anchors={
     ANCHOR_TOP="Above icon (DUI)", ANCHOR_CURSOR="At cursor",
     ANCHOR_CURSOR_LEFT="Cursor left", ANCHOR_CURSOR_RIGHT="Cursor right",
 }
-local tipHandle,tipAnchor,warned,tipGap
+local tipHandle,tipAnchor,tipGap
 defaults.debuffGap=36
 local tipButtons=setmetatable({},{__mode="k"})
 local tipHooked,lastTip,placed=false,"none",0
@@ -485,13 +485,20 @@ local function screenPoint(btn,tip,left)
     return x*scale,y*scale
 end
 local matched,passes=0,0
+local failures,paused=0,false
+local function tipError(stage)
+    failures=failures+1
+    lastTip=stage
+end
 local function positionTip(tip)
     if tipAnchor~="ANCHOR_BOTTOMLEFT" and tipAnchor~="ANCHOR_BOTTOM" then return end
     if tip.IsForbidden and tip:IsForbidden() then return end
-    if not tip:IsShown() then return end
-    local owner=plain(tip:GetOwner())
+    if not tip:IsShown() or (InCombatLockdown() and tip.IsProtected and tip:IsProtected()) then return end
+    local owner=tip:GetOwner()
+    if issecretvalue and issecretvalue(owner) then return end
     local btn=findButton(owner) or hoveredDebuff(owner)
     if not btn then return end
+    if InCombatLockdown() and btn.IsProtected and btn:IsProtected() then return end
     matched=matched+1
     local left=tipAnchor=="ANCHOR_BOTTOMLEFT"
     local point=left and "TOPRIGHT" or "TOP"
@@ -499,26 +506,45 @@ local function positionTip(tip)
     local gap=tipGap or defaults.debuffGap
     local target,dx,dy=btn,0,-gap
     local ok,sx,sy=pcall(screenPoint,btn,tip,left)
+    if UIParent and btn.GetBottom and tip.GetEffectiveScale and (not ok or not sx or not sy) then return end
     if ok and sx and sy then
         target,relative,dx,dy=UIParent,"BOTTOMLEFT",sx,sy-gap
     end
-    if tip:GetNumPoints()==1 then
-        local p,obj,r,x,y=tip:GetPoint(1)
-        if plain(obj)==target and plain(p)==point and plain(r)==relative
-            and plain(x) and plain(y) and math.abs(x-dx)<.5 and math.abs(y-dy)<.5 then return end
+    -- Leave multi-point layouts and restricted coordinates to the client.
+    local n=tip:GetNumPoints()
+    if n>1 then return end
+    local p,obj,r,x,y
+    if n==1 then
+        p,obj,r,x,y=tip:GetPoint(1)
+        if issecretvalue and (issecretvalue(p) or issecretvalue(obj) or issecretvalue(r)
+            or issecretvalue(x) or issecretvalue(y)) then return end
+        if obj==target and p==point and r==relative and x and y
+            and math.abs(x-dx)<.5 and math.abs(y-dy)<.5 then return end
     end
-    tip:ClearAllPoints()
-    tip:SetPoint(point,target,relative,dx,dy)
+    if p then tip:ClearAllPoints() end
+    local success,result=pcall(tip.SetPoint,tip,point,target,relative,dx,dy)
+    if not success or result==false then
+        paused=true
+        tipError("SetPoint")
+        if p then pcall(tip.SetPoint,tip,p,obj,r,x,y) end
+        return
+    end
     placed=placed+1
     lastTip=target==UIParent and "screen" or "icon"
 end
 local function tryTip(tip)
-    local ok,err=pcall(positionTip,tip)
-    if not ok then lastTip=tostring(err):sub(1,100) end
+    if paused then return end
+    if not pcall(positionTip,tip) then
+        paused=true
+        tipError("position")
+    end
 end
 local function hookTips()
     if tipHooked or not GameTooltip then return end
+    -- Never stack hooks if the client refuses the second script.
+    tipHooked=true
     GameTooltip:HookScript("OnShow",function(tip)
+        paused=false
         tryTip(tip)
         -- Allow the normal tooltip layout to finish, then recheck the current owner.
         if C_Timer then C_Timer.After(0,function() tryTip(tip) end) end
@@ -531,18 +557,21 @@ local function hookTips()
         elapsed=0
         tryTip(tip)
     end)
-    tipHooked=true
+end
+local reapplyTips=false
+local function writeAnchor(btn)
+    if btn.IsForbidden and btn:IsForbidden() then return end
+    if not btn.SetTooltipAnchorPoint then return end
+    local below=tipAnchor=="ANCHOR_BOTTOM" or tipAnchor=="ANCHOR_BOTTOMLEFT"
+    local ok,result=pcall(btn.SetTooltipAnchorPoint,btn,tipAnchor,0,below and -tipGap or 0)
+    if not ok or result==false then
+        -- Some clients only support the single-argument Grid2 call.
+        if btn:SetTooltipAnchorPoint(tipAnchor)==false then tipError("anchor") end
+    end
 end
 local function applyAnchor(btn)
-    if not btn.SetTooltipAnchorPoint then return end
-    local ok,result=pcall(btn.SetTooltipAnchorPoint,btn,tipAnchor,0,(tipAnchor=="ANCHOR_BOTTOM" or tipAnchor=="ANCHOR_BOTTOMLEFT") and -get("debuffGap") or 0)
-    if not ok or result==false then
-        pcall(btn.SetTooltipAnchorPoint,btn,"ANCHOR_BOTTOMLEFT")
-        if not warned then
-            warned=true
-            say("Debuff anchor unavailable. Trying Grid2 position.")
-        end
-    end
+    if InCombatLockdown() then pending=true;reapplyTips=true;return end
+    if not pcall(writeAnchor,btn) then tipError("anchor") end
 end
 -- Reach native buttons even when DaylightUI never reports an aura paint.
 local scan={frames=0,containers=0,buttons=0,errors=0}
@@ -590,20 +619,24 @@ local function scanTips()
         end
     end
 end
-local function paintTip(btn,_,info)
+local function registerTip(btn,_,info)
     paintCalls=paintCalls+1
     if not info or not info.tile or info.frame~="gdebuff" or info.helpful then return end
     if not btn then return end
     tipButtons[btn]=true
     applyAnchor(btn)
 end
-local reapplyTips=false
-local function setTips()
+local function paintTip(...)
+    if not pcall(registerTip,...) then tipError("paint") end
+end
+local function configureTips()
     if InCombatLockdown() then pending=true;return end
     local anchor=get("debuffAnchor")
     if not anchors[anchor] then anchor=defaults.debuffAnchor end
     hookTips()
-    local gap=get("debuffGap")
+    local gap=tonumber(get("debuffGap"))
+    if not gap or gap~=gap then gap=defaults.debuffGap end
+    gap=math.max(0,math.min(160,gap))
     if not reapplyTips and tipHandle and tipAnchor==anchor and tipGap==gap then return end
     tipGap=gap
     tipAnchor=anchor
@@ -612,12 +645,16 @@ local function setTips()
     if not me or not me.Paint or not api.Off then return end
     -- Registering again replays DaylightUI's painter on already-created icons.
     reapplyTips=false
-    if tipHandle then api.Off(tipHandle) end
+    if tipHandle then api.Off(tipHandle);tipHandle=nil end
     tipHandle=me.Paint("aura",paintTip)
+end
+local function setTips()
+    if not pcall(configureTips) then tipError("setup") end
 end
 local queued,worldPass=false,false
 local function restoreTips()
     reapplyTips=true
+    paused=false
     setTips()
     if not reapplyTips and GameTooltip then tryTip(GameTooltip) end
 end
@@ -991,12 +1028,12 @@ SlashCmdList.RODDYRAIDAURAS=function(msg)
         say("frames="..scan.frames.." containers="..scan.containers.." native="..scan.buttons.." errors="..scan.errors.." painter="..tostring(not not tipHandle).." combat="..tostring(not not InCombatLockdown()))
         local count=0
         for _ in pairs(tipButtons) do count=count+1 end
-        say("4.6.2-beta.6 "..tostring(tipAnchor).." gap="..tostring(tipGap).." buttons="..count.." hover="..discovered.." paints="..paintCalls.." passes="..passes.." matched="..matched.." placed="..placed.." last="..lastTip)
+        say("4.6.2-beta.7 "..tostring(tipAnchor).." gap="..tostring(tipGap).." buttons="..count.." hover="..discovered.." paints="..paintCalls.." passes="..passes.." matched="..matched.." placed="..placed.." failures="..failures.." last="..lastTip)
     elseif msg=="check" then
         local n=0
         local flags={}
         for _,a in ipairs(specs) do flags[#flags+1]=a[1].."="..tostring(get(a[1].."On")) end
-        say("4.6.2-beta.6 petRenew="..tostring(get("petRenew")).." petMending="..tostring(get("petMending")).." combat="..tostring(not not InCombatLockdown()).." party="..tostring(get("party")).." raid="..tostring(get("raid")).." "..table.concat(flags," "))
+        say("4.6.2-beta.7 petRenew="..tostring(get("petRenew")).." petMending="..tostring(get("petMending")).." combat="..tostring(not not InCombatLockdown()).." party="..tostring(get("party")).." raid="..tostring(get("raid")).." "..table.concat(flags," "))
         for _,t in pairs(tiles) do
             if t.unit and not t.preview and t.holder:IsVisible() and (not UnitExists("target") or plain(UnitIsUnit(t.unit,"target")) or plain(UnitIsUnit(t.unit,"player"))) then
                 n=n+1
