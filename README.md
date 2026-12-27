@@ -4,7 +4,7 @@
 
 A DaylightUI plugin for **WoW Forever** that tracks priest spells, missing buffs and threat on party and raid frames, and restocks supplies when you visit a vendor.
 
-[Download RoddyTools 4.6.0](https://github.com/skijk/RoddyTools/blob/downloads/RoddyTools-4.6.0.zip?raw=true) · [Svensk guide](README.txt) · [All releases](https://github.com/skijk/RoddyTools/releases)
+[Download RoddyTools 4.6.1](https://github.com/skijk/RoddyTools/blob/downloads/RoddyTools-4.6.1.zip?raw=true) · [Svensk guide](README.txt) · [All releases](https://github.com/skijk/RoddyTools/releases)
 
 **Example setup.** The arrows highlight Roddy Tools indicators on DaylightUI frames. DaylightUI provides the role icons, debuff icons and countdowns. You can change the indicator colors, sizes and positions in your profile.
 
@@ -13,12 +13,14 @@ A DaylightUI plugin for **WoW Forever** that tracks priest spells, missing buffs
 ## Installation
 
 1. Close WoW. Install DaylightUI and enable its Unit Frames module for party and raid indicators.
-2. Extract **RoddyTools-4.6.0.zip** into `_forever_/Interface/AddOns/`. Check that the file is at `AddOns/RoddyTools/RoddyTools.toc` with no extra folder in between.
+2. Extract **RoddyTools-4.6.1.zip** into `_forever_/Interface/AddOns/`. Check that the file is at `AddOns/RoddyTools/RoddyTools.toc` with no extra folder in between.
 3. Enable Roddy Tools at character selection. In game, type `/roddy` or `/roddy stock` outside combat.
 
 **Upgrading from RoddyRaidAuras?** Remove the old addon folder before launching the game. Keep your WTF folder. Roddy Tools uses the original DaylightUI profile key so your settings carry over.
 
 ## Party and raid indicators
+
+**Mending on pets** is on by default under `/roddy` → **Display**. Enable the corresponding pet frames in DaylightUI. Your pet, party pets and raid pets use the My Mending and Other Mending styles independently of player frame toggles.
 
 Open **DaylightUI → Plugins → Roddy Tools** to adjust colors, positions and borders. Set **Black border** to 0 to hide it.
 

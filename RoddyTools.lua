@@ -18,7 +18,7 @@ local specs={
     {"myRenew","My Renew",renew,true,"TOPLEFT",2,{0,1,0}},
     {"myMending","My Mending",mend,true,"TOPRIGHT",2,{1,.5,0}},
 }
-local defaults={raid=true,party=true}
+local defaults={raid=true,party=true,petMending=true}
 local groups={}
 local points={TOPLEFT="Top left",TOPRIGHT="Top right",BOTTOMLEFT="Bottom left",BOTTOMRIGHT="Bottom right"}
 local tiles={}
@@ -84,6 +84,7 @@ local function showIndicator(tex,on)
     if tex.rraEdge then tex.rraEdge:SetShown(on and tex.rraWidth>0 or false) end
 end
 local function displayThreat(t)
+    if t.pet then return end
     local level=t.level
     -- Group threat is available independently of DUI's border switch.
     if not t.preview and (not t.unit or not UnitExists(t.unit)) then
@@ -374,8 +375,10 @@ local function prepare(t,s,c)
 end
 local function update(t)
     if InCombatLockdown() then pending=true;return end
-    layoutThreat(t)
-    layoutMissing(t)
+    if not t.pet then
+        layoutThreat(t)
+        layoutMissing(t)
+    end
     local cfg=t.cfg
     t.seen=visible(t)
     for i,c in ipairs(cfg) do
@@ -406,7 +409,14 @@ local function settings(kind)
     local cfg={}
     for i,a in ipairs(specs) do
         local k=a[1]
-        cfg[i]={border=get(k.."Border"),ids=a[3],mine=a[4],on=get(kind) and get(k.."On"),size=get(k.."Size"),
+        local enabled
+        if kind=="pet" then
+            -- Player frames may already show our casts through DaylightUI.
+            enabled=a[3]==mend and get("petMending")
+        else
+            enabled=get(kind) and get(k.."On")
+        end
+        cfg[i]={border=get(k.."Border"),ids=a[3],mine=a[4],on=enabled,size=get(k.."Size"),
             point=get(k.."Point"),rgb=get(k.."Color"),x=get(k.."X"),y=get(k.."Y")}
     end
     return cfg
@@ -495,18 +505,20 @@ local function refresh()
     if InCombatLockdown() then pending=true;return end
     pending=false
     setTips()
-    local cfg={raid=settings("raid"),party=settings("party")}
-    for _,t in pairs(tiles) do t.cfg=cfg[t.kind];update(t) end
+    local cfg={raid=settings("raid"),party=settings("party"),pet=settings("pet")}
+    for _,t in pairs(tiles) do t.cfg=cfg[t.pet and "pet" or t.kind];update(t) end
 end
 local function bind(kind,frame,unit,preview)
-    if kind~="raid" and kind~="party" then return end
+    local pet=kind=="partypet" or kind=="raidpet" or (kind=="unit" and unit=="pet")
+    if not pet and kind~="raid" and kind~="party" then return end
     local t=tiles[frame] or {slots={}}
     tiles[frame]=t
     if unit~=t.unit or preview~=t.preview then t.level=nil end
     t.kind,t.unit,t.preview=kind,unit,preview
     if not t.holder then t.holder=api.Attach(frame) end
     if not t.holder then tiles[frame]=nil;return end
-    t.cfg=settings(kind)
+    t.pet=pet
+    t.cfg=settings(pet and "pet" or kind)
     if InCombatLockdown() then
         pending=true
         displayThreat(t)
@@ -528,6 +540,7 @@ local function toggle(mode)
 end
 groups[1]={label="Display",items={
     {type="toggle",key="raid",label="Raid frames",desc="Applies to Raid 10, 20 and 40."},
+    {type="toggle",key="petMending",label="Mending on pets",desc="Show your own and other priests’ Prayer of Mending on enabled DaylightUI pet, party pet and raid pet frames. Uses each caster’s square style independently of player frame toggles."},
     {type="toggle",key="party",label="Party frames",desc="Show enabled indicators on Daylight UI party frames, independently of raid frames."},
     {type="dropdown",key="debuffAnchor",label="Debuff tooltip position",values=anchors,
      desc="Party and raid debuffs only. Enable Debuff tooltip on hover in DUI. Locked icons update after combat."},
@@ -710,6 +723,7 @@ local function start()
     local driver=CreateFrame("Frame")
     driver:RegisterEvent("ZONE_CHANGED_NEW_AREA")
     driver:RegisterEvent("UNIT_THREAT_SITUATION_UPDATE")
+    driver:RegisterEvent("UNIT_PET")
     driver:RegisterEvent("UNIT_AURA")
     driver:RegisterEvent("UNIT_FLAGS")
     driver:RegisterEvent("UNIT_CONNECTION")
@@ -718,6 +732,12 @@ local function start()
     driver:RegisterEvent("PLAYER_REGEN_DISABLED")
     driver:RegisterEvent("PLAYER_ENTERING_WORLD")
     driver:SetScript("OnEvent",function(_,event,u)
+        if event=="UNIT_PET" then
+            for _,t in pairs(tiles) do
+                if t.pet then t.buffDirty=true end
+            end
+            return
+        end
         if event=="UNIT_THREAT_SITUATION_UPDATE" or event=="ZONE_CHANGED_NEW_AREA" then
             for _,t in pairs(tiles) do
                 if t.unit and not t.preview and (event=="ZONE_CHANGED_NEW_AREA" or not u or u==t.unit
@@ -805,12 +825,12 @@ SlashCmdList.RODDYRAIDAURAS=function(msg)
     elseif msg=="tips" then
         local count=0
         for _ in pairs(tipButtons) do count=count+1 end
-        say("4.6.0 "..tostring(tipAnchor).." gap="..tostring(tipGap).." buttons="..count.." placed="..placed.." last="..lastTip)
+        say("4.6.1 "..tostring(tipAnchor).." gap="..tostring(tipGap).." buttons="..count.." placed="..placed.." last="..lastTip)
     elseif msg=="check" then
         local n=0
         local flags={}
         for _,a in ipairs(specs) do flags[#flags+1]=a[1].."="..tostring(get(a[1].."On")) end
-        say("4.6.0 combat="..tostring(not not InCombatLockdown()).." party="..tostring(get("party")).." raid="..tostring(get("raid")).." "..table.concat(flags," "))
+        say("4.6.1 petMending="..tostring(get("petMending")).." combat="..tostring(not not InCombatLockdown()).." party="..tostring(get("party")).." raid="..tostring(get("raid")).." "..table.concat(flags," "))
         for _,t in pairs(tiles) do
             if t.unit and not t.preview and t.holder:IsVisible() and (not UnitExists("target") or plain(UnitIsUnit(t.unit,"target")) or plain(UnitIsUnit(t.unit,"player"))) then
                 n=n+1
@@ -831,7 +851,7 @@ SlashCmdList.RODDYRAIDAURAS=function(msg)
                 say(t.kind.." "..t.unit.." visible="..tostring(t.seen).." scan="..tostring(t.readOK).." "..table.concat(info," "))
             end
         end
-        if n==0 then say("No matching live DUI party/raid tile. Clear target and retry.") end
+        if n==0 then say("No matching live DUI party, raid or pet frame. Clear target and retry.") end
     elseif msg=="fort" or msg=="spirit" then toggle(msg)
     elseif msg=="test" then toggle("other")
     elseif msg=="aggro" or msg=="warn" then toggle(msg)
