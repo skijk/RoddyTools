@@ -21,6 +21,7 @@ local specs={
 local defaults={raid=true,party=true,petRenew=true,petMending=true}
 defaults.transport=true; defaults.travelRange=100; defaults.travelSound=false
 defaults.travelScale=100
+defaults.raidDeadLabel=true
 local groups={}
 local points={TOPLEFT="Top left",TOPRIGHT="Top right",BOTTOMLEFT="Bottom left",BOTTOMRIGHT="Bottom right"}
 local tiles={}
@@ -694,6 +695,32 @@ local function refresh()
     local cfg={raid=settings("raid"),party=settings("party"),pet=settings("pet")}
     for _,t in pairs(tiles) do t.cfg=cfg[t.pet and "pet" or t.kind];update(t) end
 end
+-- Use DUI's death state so an almost empty health bar never triggers the label.
+local function updateDeathLabel(frame,t)
+    if t.kind~="raid" then return end
+    local state
+    if t.unit and not t.preview and get("raidDeadLabel") and api.FrameState then
+        state=plain(api.FrameState(frame))
+    end
+    local dead=state=="dead" or state=="ghost"
+    if not t.deadLabel and t.unit and not t.preview and get("raidDeadLabel") then
+        if InCombatLockdown() then return end
+        local badge=CreateFrame("Frame",nil,t.holder)
+        badge:SetFrameLevel(t.holder:GetFrameLevel()+12)
+        badge:SetPoint("CENTER")
+        badge:SetSize(38,16)
+        local bg=badge:CreateTexture(nil,"BACKGROUND")
+        bg:SetAllPoints()
+        bg:SetColorTexture(.15,.03,.03,.96)
+        local text=badge:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall")
+        text:SetPoint("CENTER")
+        text:SetText("DEAD")
+        text:SetTextColor(1,.93,.91)
+        t.deadLabel=badge
+    end
+    if t.deadLabel then t.deadLabel:SetShown(dead) end
+end
+
 local function bind(kind,frame,unit,preview)
     local pet=kind=="partypet" or kind=="raidpet" or (kind=="unit" and unit=="pet")
     if not pet and kind~="raid" and kind~="party" then return end
@@ -705,6 +732,7 @@ local function bind(kind,frame,unit,preview)
     if not t.holder then t.holder=api.Attach(frame) end
     if not t.holder then tiles[frame]=nil;return end
     t.pet=pet
+    updateDeathLabel(frame,t)
     t.cfg=settings(pet and "pet" or kind)
     if InCombatLockdown() then
         pending=true
@@ -727,6 +755,7 @@ local function toggle(mode)
 end
 groups[1]={label="Display",items={
     {type="toggle",key="raid",label="Raid frames",desc="Applies to Raid 10, 20 and 40."},
+    {type="toggle",key="raidDeadLabel",label="Dead label on raid frames",desc="Show DEAD in the center of a raid tile when the player is dead or has released."},
     {type="toggle",key="petRenew",label="Renew on pets",desc="Show your own and other priests’ Renew on DaylightUI pet, party pet and raid pet frames. Uses My Renew and Other Renew styles independently of player frame toggles."},
     {type="toggle",key="petMending",label="Mending on pets",desc="Show your own and other priests’ Prayer of Mending on enabled DaylightUI pet, party pet and raid pet frames. Uses each caster’s square style independently of player frame toggles."},
     {type="toggle",key="party",label="Party frames",desc="Show enabled indicators on Daylight UI party frames, independently of raid frames."},
@@ -898,6 +927,7 @@ local function start()
         local t=tiles[frame]
         if t then
             t.unit=nil;t.preview=false;t.seen=false;t.level=nil
+            updateDeathLabel(frame,t)
             if t.missing then showIndicator(t.missing,false) end
             for _,k in ipairs(levels) do if t[k] then showIndicator(t[k],false) end end
             for _,s in pairs(t.slots) do s.sample:Hide();showLive(s,false) end
@@ -978,7 +1008,8 @@ local function start()
         elapsed=elapsed+dt
         if elapsed<.25 then return end
         elapsed=0
-        for _,t in pairs(tiles) do
+        for frame,t in pairs(tiles) do
+            updateDeathLabel(frame,t)
             if t.unit and not t.preview then
                 local seen=visible(t)
                 if t.buffDirty or seen~=t.seen then
@@ -1034,12 +1065,12 @@ SlashCmdList.RODDYRAIDAURAS=function(msg)
         say("frames="..scan.frames.." containers="..scan.containers.." native="..scan.buttons.." errors="..scan.errors.." painter="..tostring(not not tipHandle).." combat="..tostring(not not InCombatLockdown()))
         local count=0
         for _ in pairs(tipButtons) do count=count+1 end
-        say("4.7.1 "..tostring(tipAnchor).." gap="..tostring(tipGap).." buttons="..count.." hover="..discovered.." paints="..paintCalls.." passes="..passes.." matched="..matched.." placed="..placed.." failures="..failures.." last="..lastTip)
+        say("4.7.2-test.1 "..tostring(tipAnchor).." gap="..tostring(tipGap).." buttons="..count.." hover="..discovered.." paints="..paintCalls.." passes="..passes.." matched="..matched.." placed="..placed.." failures="..failures.." last="..lastTip)
     elseif msg=="check" then
         local n=0
         local flags={}
         for _,a in ipairs(specs) do flags[#flags+1]=a[1].."="..tostring(get(a[1].."On")) end
-        say("4.7.1 petRenew="..tostring(get("petRenew")).." petMending="..tostring(get("petMending")).." combat="..tostring(not not InCombatLockdown()).." party="..tostring(get("party")).." raid="..tostring(get("raid")).." "..table.concat(flags," "))
+        say("4.7.2-test.1 petRenew="..tostring(get("petRenew")).." petMending="..tostring(get("petMending")).." combat="..tostring(not not InCombatLockdown()).." party="..tostring(get("party")).." raid="..tostring(get("raid")).." "..table.concat(flags," "))
         for _,t in pairs(tiles) do
             if t.unit and not t.preview and t.holder:IsVisible() and (not UnitExists("target") or plain(UnitIsUnit(t.unit,"target")) or plain(UnitIsUnit(t.unit,"player"))) then
                 n=n+1
