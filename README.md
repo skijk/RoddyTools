@@ -2,7 +2,7 @@
 
 Boat and zeppelin timers, automatic restocking and party and raid indicators for WoW Forever.
 
-[Download 4.7.1](https://github.com/skijk/RoddyTools/blob/downloads/RoddyTools-4.7.1.zip?raw=true) · [Release notes](https://github.com/skijk/RoddyTools/releases/tag/v4.7.1) · [Svenska](README.txt)
+[Download 4.7.2](https://github.com/skijk/RoddyTools/blob/downloads/RoddyTools-4.7.2.zip?raw=true) · [Release notes](https://github.com/skijk/RoddyTools/releases/tag/v4.7.2) · [Svenska](README.txt)
 
 ## Transport Timer
 
