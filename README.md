@@ -27,9 +27,13 @@ Install DaylightUI and extract the RoddyTools folder into `_forever_/Interface/A
 
 ## My healer priest raid frames
 
-This is the DaylightUI setup I use when healing raids on my priest. Copy the [profile string](docs/roddy-healer-priest.txt) and paste it into `/dui import`. Choose a new profile if you want to keep your current setup.
+This is the DaylightUI raid setup I use when healing on my priest. It replaces the raid layout and text settings in your active profile. Your player, target and party frames keep their settings.
 
-**Importing also changes regular unit frames.** DaylightUI exports the whole Unit Frames module, which includes raid frames as well as frames like player and target. The export also includes my Roddy Tools settings.
+1. **Back up Unit Frames first.** Run `/dui export`, keep **Unit Frames** selected and save the export string somewhere safe.
+2. Open `/roddy` → **Raid Indicators** → **Raid layout preset**.
+3. Click **Apply** next to **Roddy's Healer Priest** and confirm outside combat.
+
+The preset is available in [4.7.1-test.2](https://github.com/skijk/RoddyTools/blob/downloads/RoddyTools-4.7.1-test.2.zip?raw=true).
 
 ## Example layouts
 

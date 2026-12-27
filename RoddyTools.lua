@@ -990,7 +990,7 @@ local function start()
 end
 dui:RegisterModule(scope,{plugin=key,label="Roddy Tools",defaults=defaults,
     options={pages={
-        {id="main",label="Raid Indicators",desc="Renew and Prayer of Mending by caster.",groups={groups[1],groups[2],groups[3],groups[4],groups[5]}},
+        {id="main",label="Raid Indicators",desc="Renew and Prayer of Mending by caster.",groups={groups[1],groups[2],groups[3],groups[4],groups[5],ns.raidPreset}},
         {id="missing",label="Missing Buffs",desc="First missing buff wins. Use Up and Down to change priority. Enter a buff spell ID in any custom slot.",groups={priority,groups[8],palette}},
         {id="threat",label="Threat Indicators",desc="The red dot works independently of the Daylight UI border.",groups={groups[6],groups[7]}},
         ns.stockPage,
@@ -1034,12 +1034,12 @@ SlashCmdList.RODDYRAIDAURAS=function(msg)
         say("frames="..scan.frames.." containers="..scan.containers.." native="..scan.buttons.." errors="..scan.errors.." painter="..tostring(not not tipHandle).." combat="..tostring(not not InCombatLockdown()))
         local count=0
         for _ in pairs(tipButtons) do count=count+1 end
-        say("4.7.0 "..tostring(tipAnchor).." gap="..tostring(tipGap).." buttons="..count.." hover="..discovered.." paints="..paintCalls.." passes="..passes.." matched="..matched.." placed="..placed.." failures="..failures.." last="..lastTip)
+        say("4.7.1-test.2 "..tostring(tipAnchor).." gap="..tostring(tipGap).." buttons="..count.." hover="..discovered.." paints="..paintCalls.." passes="..passes.." matched="..matched.." placed="..placed.." failures="..failures.." last="..lastTip)
     elseif msg=="check" then
         local n=0
         local flags={}
         for _,a in ipairs(specs) do flags[#flags+1]=a[1].."="..tostring(get(a[1].."On")) end
-        say("4.7.0 petRenew="..tostring(get("petRenew")).." petMending="..tostring(get("petMending")).." combat="..tostring(not not InCombatLockdown()).." party="..tostring(get("party")).." raid="..tostring(get("raid")).." "..table.concat(flags," "))
+        say("4.7.1-test.2 petRenew="..tostring(get("petRenew")).." petMending="..tostring(get("petMending")).." combat="..tostring(not not InCombatLockdown()).." party="..tostring(get("party")).." raid="..tostring(get("raid")).." "..table.concat(flags," "))
         for _,t in pairs(tiles) do
             if t.unit and not t.preview and t.holder:IsVisible() and (not UnitExists("target") or plain(UnitIsUnit(t.unit,"target")) or plain(UnitIsUnit(t.unit,"player"))) then
                 n=n+1

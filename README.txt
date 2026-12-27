@@ -1,4 +1,4 @@
-Roddy Tools 4.7.0 för DaylightUI (WoW Forever)
+Roddy Tools 4.7.1-test.2 för DaylightUI (WoW Forever)
 
 Se vem som har Renew eller Prayer of Mending, saknar en buff eller har aggro. Auto Restock köper det som fattas upp till antalet du valt.
 
@@ -13,3 +13,6 @@ Utvecklat med hjälp av OpenAI Codex.
 Transport Timer visar uppskattade tider (~) inom 100 yards. Klicka på Boarding när du är ombord och klicka igen för att avbryta.
 Tider för 1.60.1 från Azeroth Tripview och Voyager: Forever via Dock O’Clock 0.5.5 (https://github.com/bruteostrich/dockoclock). Ingen synkning mellan spelare.
 Öppna /roddy transport och dra förhandsvisningen med vänster musknapp utanför strid för att flytta hela gruppen. /roddy transport reset återställer placeringen.
+
+Under /roddy → Raid Indicators → Raid layout preset kan du välja Roddy's Healer Priest.
+Valet ändrar raidramarnas layout och texter i din aktiva DaylightUI-profil. Säkerhetskopiera Unit Frames först via /dui export. Behåll Unit Frames markerat och spara exportsträngen.
