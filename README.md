@@ -6,7 +6,9 @@ A DaylightUI plugin for **WoW Forever** that tracks priest spells, missing buffs
 
 [Download RoddyTools 4.6.0](https://github.com/skijk/RoddyTools/blob/downloads/RoddyTools-4.6.0.zip?raw=true) · [Svensk guide](README.txt) · [All releases](https://github.com/skijk/RoddyTools/releases)
 
-![Party frames showing Prayer of Mending, aggro, debuff timers and role icons](docs/images/party.png)
+**Example setup.** The arrows highlight Roddy Tools indicators on DaylightUI frames. DaylightUI provides the role icons, debuff icons and countdowns. You can change the indicator colors, sizes and positions in your profile.
+
+![Example party layout with Roddy Tools showing your Prayer of Mending on Lukion and a red aggro dot on Roddy](docs/images/party.png)
 
 ## Installation
 
@@ -30,7 +32,7 @@ For debuff tooltips, enable **Debuff tooltip on hover** in DaylightUI and choose
 
 ![Raid frame showing green and yellow Renew markers, red Prayer of Mending and a green missing Fortitude indicator](docs/images/raid-detail.png)
 
-These annotated examples show a custom setup alongside DaylightUI’s role icons and debuff timers. Colors and positions can vary by profile.
+In this example, the two upper-left squares distinguish your Renew (green) from another priest’s Renew (yellow). The red square shows another priest’s Prayer of Mending. The green square on the right shows that Fortitude is missing.
 
 ## Missing Buffs
 

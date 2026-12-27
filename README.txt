@@ -1,6 +1,7 @@
 Roddy Tools (DaylightUI Plugin)
 Version 4.6.0 • WoW Forever
 Roddy Tools har utvecklats med hjälp av OpenAI Codex.
+Bilderna visar exempel på en egen konfiguration. DaylightUI visar ramar, rollikoner, debuffar och återstående tid. Pilarna visar Roddy Tools indikatorer för Renew, Prayer of Mending, saknade buffar och aggro. Roddy Tools kan även justera placering och avstånd för DaylightUI:s debuffverktygstips.
 Använd /roddy för inställningar och /roddy stock för Auto Restock. Äldre makron med /rra och /rstock fungerar fortfarande.
 Debuff tooltip gap styr avståndet nedåt för Below icon och Below left. Standard 36. /roddy tips visar diagnostik.
 4.5.1 • Skyddade svar från UnitIsUnit hanteras vid buffuppdateringar och /roddy check.
