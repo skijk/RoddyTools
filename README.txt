@@ -1,4 +1,4 @@
-Roddy Tools 4.6.2 för DaylightUI (WoW Forever)
+Roddy Tools 4.7.0 för DaylightUI (WoW Forever)
 
 Se vem som har Renew eller Prayer of Mending, saknar en buff eller har aggro. Auto Restock köper det som fattas upp till antalet du valt.
 
@@ -8,3 +8,8 @@ Installera DaylightUI och aktivera Unit Frames. Packa upp mappen RoddyTools i _f
 /roddy stock öppnar inköpslistan för din karaktär. Håll Shift för att hoppa över inköp.
 
 Utvecklat med hjälp av OpenAI Codex.
+
+/roddy transport visar eller stänger en 30 sekunders demo.
+Transport Timer visar uppskattade tider (~) inom 100 yards. Klicka på Boarding när du är ombord och klicka igen för att avbryta.
+Tider för 1.60.1 från Azeroth Tripview och Voyager: Forever via Dock O’Clock 0.5.5 (https://github.com/bruteostrich/dockoclock). Ingen synkning mellan spelare.
+Öppna /roddy transport och dra förhandsvisningen med vänster musknapp utanför strid för att flytta hela gruppen. /roddy transport reset återställer placeringen.

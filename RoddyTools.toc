@@ -4,8 +4,9 @@
 ## Group: RoddyTools
 ## Dependencies: DaylightUI
 ## OptionalDeps: DaylightUI_UnitFrames
-## SavedVariablesPerCharacter: RoddyToolsStock
-## Version: 4.6.2
-## Notes: Raid indicators and per-character vendor restocking. /roddy or /roddy stock
+## SavedVariablesPerCharacter: RoddyToolsStock, RoddyTransportPosition
+## Version: 4.7.0
+## Notes: Raid indicators, vendor restocking and transport timers. /roddy or /roddy stock
 Restock.lua
+Transport.lua
 RoddyTools.lua
