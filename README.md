@@ -25,6 +25,12 @@ Set a shopping list for each character with `/roddy stock`. When you visit a ven
 
 Install DaylightUI and extract the RoddyTools folder into `_forever_/Interface/AddOns/`. Enable DaylightUI Unit Frames for group indicators. Type `/roddy` to open settings.
 
+## My healer priest raid frames
+
+This is the DaylightUI setup I use when healing raids on my priest. Copy the [profile string](docs/roddy-healer-priest.txt) and paste it into `/dui import`. Choose a new profile if you want to keep your current setup.
+
+**Importing also changes regular unit frames.** DaylightUI exports the whole Unit Frames module, which includes raid frames as well as frames like player and target. The export also includes my Roddy Tools settings.
+
 ## Example layouts
 
 The arrows highlight Roddy Tools indicators. DaylightUI provides the role icons, debuff icons and debuff countdowns.
