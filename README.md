@@ -20,7 +20,7 @@ A DaylightUI plugin for **WoW Forever** that tracks priest spells, missing buffs
 
 ## Party and raid indicators
 
-**Mending on pets** is on by default under `/roddy` → **Display**. Enable the corresponding pet frames in DaylightUI. Your pet, party pets and raid pets use the My Mending and Other Mending styles independently of player frame toggles.
+**Renew on pets** and **Mending on pets** are separate switches under `/roddy` → **Display**. Both default to on. Enable the corresponding pet frames in DaylightUI. Your pet, party pets and raid pets use each spell’s caster colors and positions independently of player frame toggles.
 
 Open **DaylightUI → Plugins → Roddy Tools** to adjust colors, positions and borders. Set **Black border** to 0 to hide it.
 

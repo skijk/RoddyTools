@@ -18,7 +18,7 @@ local specs={
     {"myRenew","My Renew",renew,true,"TOPLEFT",2,{0,1,0}},
     {"myMending","My Mending",mend,true,"TOPRIGHT",2,{1,.5,0}},
 }
-local defaults={raid=true,party=true,petMending=true}
+local defaults={raid=true,party=true,petRenew=true,petMending=true}
 local groups={}
 local points={TOPLEFT="Top left",TOPRIGHT="Top right",BOTTOMLEFT="Bottom left",BOTTOMRIGHT="Bottom right"}
 local tiles={}
@@ -412,7 +412,7 @@ local function settings(kind)
         local enabled
         if kind=="pet" then
             -- Player frames may already show our casts through DaylightUI.
-            enabled=a[3]==mend and get("petMending")
+            enabled=get(a[3]==renew and "petRenew" or "petMending")
         else
             enabled=get(kind) and get(k.."On")
         end
@@ -554,6 +554,7 @@ local function toggle(mode)
 end
 groups[1]={label="Display",items={
     {type="toggle",key="raid",label="Raid frames",desc="Applies to Raid 10, 20 and 40."},
+    {type="toggle",key="petRenew",label="Renew on pets",desc="Show your own and other priests’ Renew on DaylightUI pet, party pet and raid pet frames. Uses My Renew and Other Renew styles independently of player frame toggles."},
     {type="toggle",key="petMending",label="Mending on pets",desc="Show your own and other priests’ Prayer of Mending on enabled DaylightUI pet, party pet and raid pet frames. Uses each caster’s square style independently of player frame toggles."},
     {type="toggle",key="party",label="Party frames",desc="Show enabled indicators on Daylight UI party frames, independently of raid frames."},
     {type="dropdown",key="debuffAnchor",label="Debuff tooltip position",values=anchors,
@@ -839,12 +840,12 @@ SlashCmdList.RODDYRAIDAURAS=function(msg)
     elseif msg=="tips" then
         local count=0
         for _ in pairs(tipButtons) do count=count+1 end
-        say("4.6.2-beta.1 "..tostring(tipAnchor).." gap="..tostring(tipGap).." buttons="..count.." placed="..placed.." last="..lastTip)
+        say("4.6.2-beta.2 "..tostring(tipAnchor).." gap="..tostring(tipGap).." buttons="..count.." placed="..placed.." last="..lastTip)
     elseif msg=="check" then
         local n=0
         local flags={}
         for _,a in ipairs(specs) do flags[#flags+1]=a[1].."="..tostring(get(a[1].."On")) end
-        say("4.6.2-beta.1 petMending="..tostring(get("petMending")).." combat="..tostring(not not InCombatLockdown()).." party="..tostring(get("party")).." raid="..tostring(get("raid")).." "..table.concat(flags," "))
+        say("4.6.2-beta.2 petRenew="..tostring(get("petRenew")).." petMending="..tostring(get("petMending")).." combat="..tostring(not not InCombatLockdown()).." party="..tostring(get("party")).." raid="..tostring(get("raid")).." "..table.concat(flags," "))
         for _,t in pairs(tiles) do
             if t.unit and not t.preview and t.holder:IsVisible() and (not UnitExists("target") or plain(UnitIsUnit(t.unit,"target")) or plain(UnitIsUnit(t.unit,"player"))) then
                 n=n+1
