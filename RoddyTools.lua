@@ -439,16 +439,26 @@ local function findButton(owner)
         owner=owner.GetParent and owner:GetParent()
     end
 end
+-- Some clients give the tooltip to the aura container instead of the icon.
+local function hoveredDebuff(owner)
+    if not GetMouseFoci then return end
+    local focus=plain(GetMouseFoci())
+    local btn=focus and findButton(focus[1])
+    if not btn then return end
+    if not owner or owner==UIParent then return btn end
+    local parent=btn
+    for i=1,4 do
+        parent=parent.GetParent and plain(parent:GetParent())
+        if not parent then return end
+        if parent==owner then return btn end
+    end
+end
 local function positionTip(tip)
     if tipAnchor~="ANCHOR_BOTTOMLEFT" and tipAnchor~="ANCHOR_BOTTOM" then return end
     if tip.IsForbidden and tip:IsForbidden() then return end
     if not tip:IsShown() then return end
     local owner=plain(tip:GetOwner())
-    local btn=findButton(owner)
-    if not btn and (not owner or owner==UIParent) and GetMouseFoci then
-        local focus=plain(GetMouseFoci())
-        if focus then btn=findButton(focus[1]) end
-    end
+    local btn=findButton(owner) or hoveredDebuff(owner)
     if not btn then return end
     local left=tipAnchor=="ANCHOR_BOTTOMLEFT"
     local point=left and "TOPRIGHT" or "TOP"
@@ -499,20 +509,35 @@ local function paintTip(btn,_,info)
         end
     end
 end
+local reapplyTips=false
 local function setTips()
     if InCombatLockdown() then pending=true;return end
     local anchor=get("debuffAnchor")
     if not anchors[anchor] then anchor=defaults.debuffAnchor end
     hookTips()
     local gap=get("debuffGap")
-    if tipHandle and tipAnchor==anchor and tipGap==gap then return end
+    if not reapplyTips and tipHandle and tipAnchor==anchor and tipGap==gap then return end
     tipGap=gap
     local me=api.For and api.For(key)
     if not me or not me.Paint or not api.Off then return end
     tipAnchor=anchor
-    -- Re-register only on a setting change. DUI handles locked icons and new buttons.
+    -- Registering again replays DaylightUI's painter on already-created icons.
+    reapplyTips=false
     if tipHandle then api.Off(tipHandle) end
     tipHandle=me.Paint("aura",paintTip)
+end
+local tipPass=0
+local function restoreTips()
+    reapplyTips=true
+    setTips() -- leaves the flag set until combat ends if frames are locked
+    if not reapplyTips and GameTooltip then tryTip(GameTooltip) end
+end
+local function scheduleTips()
+    tipPass=tipPass+1
+    local pass=tipPass
+    C_Timer.After(1,function()
+        if pass==tipPass then restoreTips() end
+    end)
 end
 local function refresh()
     if not started then return end
@@ -747,6 +772,10 @@ local function start()
     driver:RegisterEvent("PLAYER_REGEN_DISABLED")
     driver:RegisterEvent("PLAYER_ENTERING_WORLD")
     driver:SetScript("OnEvent",function(_,event,u)
+        if event=="PLAYER_ENTERING_WORLD" and C_Timer then
+            -- Allow login, /reload and zoning layouts to finish first.
+            scheduleTips()
+        end
         if event=="UNIT_PET" then
             for _,t in pairs(tiles) do
                 if t.pet then t.buffDirty=true end
@@ -837,15 +866,18 @@ SlashCmdList.RODDYRAIDAURAS=function(msg)
         end
         refresh()
         say("Party and raid indicators enabled. Use /roddy check to inspect.")
+    elseif msg=="tips reset" then
+        restoreTips()
+        say(reapplyTips and "Tooltip refresh pending." or "Reapplied tooltip settings.")
     elseif msg=="tips" then
         local count=0
         for _ in pairs(tipButtons) do count=count+1 end
-        say("4.6.2-beta.2 "..tostring(tipAnchor).." gap="..tostring(tipGap).." buttons="..count.." placed="..placed.." last="..lastTip)
+        say("4.6.2-beta.3 "..tostring(tipAnchor).." gap="..tostring(tipGap).." buttons="..count.." placed="..placed.." last="..lastTip)
     elseif msg=="check" then
         local n=0
         local flags={}
         for _,a in ipairs(specs) do flags[#flags+1]=a[1].."="..tostring(get(a[1].."On")) end
-        say("4.6.2-beta.2 petRenew="..tostring(get("petRenew")).." petMending="..tostring(get("petMending")).." combat="..tostring(not not InCombatLockdown()).." party="..tostring(get("party")).." raid="..tostring(get("raid")).." "..table.concat(flags," "))
+        say("4.6.2-beta.3 petRenew="..tostring(get("petRenew")).." petMending="..tostring(get("petMending")).." combat="..tostring(not not InCombatLockdown()).." party="..tostring(get("party")).." raid="..tostring(get("raid")).." "..table.concat(flags," "))
         for _,t in pairs(tiles) do
             if t.unit and not t.preview and t.holder:IsVisible() and (not UnitExists("target") or plain(UnitIsUnit(t.unit,"target")) or plain(UnitIsUnit(t.unit,"player"))) then
                 n=n+1

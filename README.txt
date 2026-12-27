@@ -1,10 +1,11 @@
 Roddy Tools (DaylightUI Plugin)
-Version 4.6.2-beta.2 • WoW Forever
+Version 4.6.2-beta.3 • WoW Forever
 Roddy Tools har utvecklats med hjälp av OpenAI Codex.
 /roddy → Display → Renew on pets och Mending on pets är separata reglage som är på som standard. Aktivera önskade pet-ramar i DaylightUI. Dina och andra prästers markeringar visas på egna pets, partypets och raidpets oberoende av reglagen för spelare.
 Bilderna visar exempel på en egen konfiguration. DaylightUI visar ramar, rollikoner, debuffar och återstående tid. Pilarna visar Roddy Tools indikatorer för Renew, Prayer of Mending, saknade buffar och aggro. Roddy Tools kan även justera placering och avstånd för DaylightUI:s debuffverktygstips.
 Använd /roddy för inställningar och /roddy stock för Auto Restock. Äldre makron med /rra och /rstock fungerar fortfarande.
 Debuff tooltip gap styr avståndet nedåt för Below icon och Below left. Standard 36. /roddy tips visar diagnostik.
+/roddy tips reset tillämpar din sparade placering igen utan att ändra profilen.
 4.5.1 • Skyddade svar från UnitIsUnit hanteras vid buffuppdateringar och /roddy check.
 /roddy → Display → Debuff tooltip position. Standard är Below left (Grid2). Aktivera Debuff tooltip on hover i DUI. Samma val gäller party och raid. Låsta ikoner uppdateras efter strid.
 Aggro uppdateras vid händelser och ramändringar. Ingen periodisk aggrokontroll.

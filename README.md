@@ -66,6 +66,7 @@ Existing macros still work. `/rra` accepts the same commands as `/roddy`, and `/
 | `/roddy off` | End preview mode. |
 | `/roddy all` | Enable party, raid and all four spell markers in the current profile outside combat. This changes saved settings. |
 | `/roddy tips` | Show tooltip placement diagnostics, including anchor, gap and button count. |
+| `/roddy tips reset` | Reapply your saved debuff tooltip placement without changing your profile. |
 | `/roddy check` | Inspect live frames and spell filters. |
 
 If a marker is missing, exit preview mode, target a buffed group member and run `/roddy check`. Clear your target and retry if no frame matches. An `on` filter is enabled. It does not confirm the buff is present. The client can hide buff and threat data.
