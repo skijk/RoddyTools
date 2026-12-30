@@ -10,7 +10,19 @@ local function itemID(text)
     return tonumber(text:match("|Hitem:(%d+)") or text:match("^%s*(%d+)%s*$"))
 end
 local function money(c)
-    return ("%dg %ds %dc"):format(math.floor(c/10000),math.floor(c/100)%100,c%100)
+    if GetCoinTextureString then return GetCoinTextureString(c, 12) end
+
+    local parts = {}
+    local function add(amount, coin)
+        parts[#parts + 1] = ("%d|TInterface\\MoneyFrame\\UI-%sIcon:12:12:2:0|t"):format(amount, coin)
+    end
+    local gold = math.floor(c / 10000)
+    local silver = math.floor(c / 100) % 100
+    local copper = c % 100
+    if gold > 0 then add(gold, "Gold") end
+    if silver > 0 then add(silver, "Silver") end
+    if copper > 0 or #parts == 0 then add(copper, "Copper") end
+    return table.concat(parts, " ")
 end
 local function finish()
     local v=visit

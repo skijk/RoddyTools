@@ -1,18 +1,21 @@
-Roddy Tools 4.7.2 för DaylightUI (WoW Forever)
+Roddy Tools 4.7.3 for DaylightUI (WoW Forever)
 
-Se vem som har Renew eller Prayer of Mending, saknar en buff eller har aggro. Auto Restock köper det som fattas upp till antalet du valt.
+Install DaylightUI. Extract the RoddyTools folder to _forever_/Interface/AddOns/.
+Enable DaylightUI Unit Frames for party, raid and pet indicators.
 
-Installera DaylightUI och aktivera Unit Frames. Packa upp mappen RoddyTools i _forever_/Interface/AddOns/.
+/roddy           Open settings.
+/roddy gs        Toggle raid GearScore for up to 60 seconds outside combat.
+/roddy range     Set up floating target distance in yards or meters.
+/roddy stock     Open the per-character shopping list. Hold Shift to skip a vendor.
+/roddy transport Preview and move the boat and zeppelin timers.
 
-/roddy öppnar inställningar för bland annat pets och placering av debufftips.
-/roddy stock öppnar inköpslistan för din karaktär. Håll Shift för att hoppa över inköp.
+Raid and party indicators cover Renew and Prayer of Mending by caster, missing
+buffs, threat, raid deaths, pet crowd control and debuff tooltip placement.
+GearScore also appears in player tooltips when equipment data is available.
 
-Utvecklat med hjälp av OpenAI Codex.
+Click Boarding on a transport timer to track the trip. The timings are estimates
+based on Azeroth Tripview and Voyager: Forever via Dock O'Clock 0.5.5.
+https://github.com/bruteostrich/dockoclock
 
-/roddy transport visar eller stänger en 30 sekunders demo.
-Transport Timer visar uppskattade tider (~) inom 100 yards. Klicka på Boarding när du är ombord och klicka igen för att avbryta.
-Tider för 1.60.1 från Azeroth Tripview och Voyager: Forever via Dock O’Clock 0.5.5 (https://github.com/bruteostrich/dockoclock). Ingen synkning mellan spelare.
-Öppna /roddy transport och dra förhandsvisningen med vänster musknapp utanför strid för att flytta hela gruppen. /roddy transport reset återställer placeringen.
-
-Under /roddy → Raid Indicators → Raid layout preset kan du välja Roddy's Healer Priest.
-Valet ändrar raidramarnas layout och texter i din aktiva DaylightUI-profil. Säkerhetskopiera Unit Frames först via /dui export. Behåll Unit Frames markerat och spara exportsträngen.
+The optional Roddy's Healer Priest preset changes the active profile's raid
+layout and text. Back up Unit Frames with /dui export before applying it.

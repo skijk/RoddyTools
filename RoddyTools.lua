@@ -18,10 +18,14 @@ local specs={
     {"myRenew","My Renew",renew,true,"TOPLEFT",2,{0,1,0}},
     {"myMending","My Mending",mend,true,"TOPRIGHT",2,{1,.5,0}},
 }
-local defaults={raid=true,party=true,petRenew=true,petMending=true}
+local defaults={raid=true,party=true,petRenew=true,petMending=true,petCrowdControl=true}
 defaults.transport=true; defaults.travelRange=100; defaults.travelSound=false
 defaults.travelScale=100
 defaults.raidDeadLabel=true
+defaults.targetRangeEnabled=true
+defaults.targetRangeUnit="yd"
+defaults.targetRangeFont="general"
+defaults.targetRangeFontSize=16
 local groups={}
 local points={TOPLEFT="Top left",TOPRIGHT="Top right",BOTTOMLEFT="Bottom left",BOTTOMRIGHT="Bottom right"}
 local tiles={}
@@ -235,6 +239,61 @@ local function layoutMissing(t)
 end
 local function layout(n)
     return {elementWidth=n,elementHeight=n,elementSpacing=0,lineSpacing=0,layoutIndex=1}
+end
+local petCCSize=18
+local function initPetCCButton(btn)
+    btn:SetSize(petCCSize,petCCSize)
+    btn:EnableMouse(false)
+    if btn.SetMouseClickEnabled then btn:SetMouseClickEnabled(false) end
+    if btn.SetMouseMotionEnabled then btn:SetMouseMotionEnabled(false) end
+    local icon=btn:CreateTexture(nil,"ARTWORK")
+    icon:SetAllPoints(btn)
+    btn:SetIcon(icon)
+    local swipe=CreateFrame("Cooldown",nil,btn,"CooldownFrameTemplate")
+    swipe:SetAllPoints(icon)
+    swipe:EnableMouse(false)
+    swipe:SetDrawEdge(false)
+    swipe:SetHideCountdownNumbers(true)
+    btn:SetDurationCooldown(swipe)
+end
+local function setupPetCC(t)
+    local c=t.petCC
+    if not c then
+        c=CreateFrame("AuraContainer",nil,t.holder,"CustomAuraContainerTemplate")
+        c:Hide()
+        t.petCC=c
+    end
+    c:EnableMouse(false)
+    c:SetFrameLevel(t.holder:GetFrameLevel()+12)
+    c:SetSize(petCCSize,petCCSize)
+    c:SetPoint("CENTER",t.holder,"CENTER")
+    c:SetFlowLayoutAnchorPoint("TOPLEFT")
+    c:SetUnit(t.unit)
+    -- Let the client filter restricted auras, including during combat.
+    c:AddAuraGroup("cc","HARMFUL|CROWD_CONTROL",{
+        maxFrameCount=1,layout=layout(petCCSize),initializeFrame=initPetCCButton,
+    })
+    t.petCCReady=true
+    t.petCCUnit=t.unit
+end
+local function updatePetCC(t)
+    if not t.pet or not t.unit or t.preview or not get("petCrowdControl") then
+        if t.petCC then t.petCC:Hide() end
+        t.petCCUnit=nil
+        return
+    end
+    if not t.petCCReady then
+        if InCombatLockdown() then pending=true;return end
+        if not pcall(setupPetCC,t) then return end
+    elseif t.petCCUnit~=t.unit then
+        if not pcall(t.petCC.SetUnit,t.petCC,t.unit) then
+            t.petCC:Hide()
+            pending=true
+            return
+        end
+        t.petCCUnit=t.unit
+    end
+    t.petCC:Show()
 end
 local function outline(slot,tex,parent)
     local ok,err=pcall(border,tex,parent,slot.border)
@@ -689,26 +748,30 @@ local function scheduleTips(world)
 end
 local function refresh()
     if not started then return end
+    if ns.targetRange then ns.targetRange.refresh() end
     if InCombatLockdown() then pending=true;return end
     pending=false
     setTips()
     local cfg={raid=settings("raid"),party=settings("party"),pet=settings("pet")}
-    for _,t in pairs(tiles) do t.cfg=cfg[t.pet and "pet" or t.kind];update(t) end
-end
--- Use DUI's death state so an almost empty health bar never triggers the label.
-local function updateDeathLabel(frame,t)
-    if t.kind~="raid" then return end
-    local state
-    if t.unit and not t.preview and get("raidDeadLabel") and api.FrameState then
-        state=plain(api.FrameState(frame))
+    for _,t in pairs(tiles) do
+        t.cfg=cfg[t.pet and "pet" or t.kind]
+        updatePetCC(t)
+        update(t)
     end
-    local dead=state=="dead" or state=="ghost"
-    if not t.deadLabel and t.unit and not t.preview and get("raidDeadLabel") then
-        if InCombatLockdown() then return end
+end
+local function updateDeathLabel(frame,t)
+    if t.kind~="raid" or not t.unit or t.preview or not get("raidDeadLabel")
+        or plain(UnitExists(t.unit))==false then
+        if t.deadLabel then t.deadLabel:Hide() end
+        return
+    end
+    if not t.deadLabel then
+        -- DUI attaches an unprotected holder even on secure raid tiles.
         local badge=CreateFrame("Frame",nil,t.holder)
         badge:SetFrameLevel(t.holder:GetFrameLevel()+12)
         badge:SetPoint("CENTER")
         badge:SetSize(38,16)
+        if badge.SetIgnoreParentAlpha then badge:SetIgnoreParentAlpha(true) end
         local bg=badge:CreateTexture(nil,"BACKGROUND")
         bg:SetAllPoints()
         bg:SetColorTexture(.15,.03,.03,.96)
@@ -718,7 +781,24 @@ local function updateDeathLabel(frame,t)
         text:SetTextColor(1,.93,.91)
         t.deadLabel=badge
     end
-    if t.deadLabel then t.deadLabel:SetShown(dead) end
+    local badge=t.deadLabel
+    local dead=UnitIsDeadOrGhost and UnitIsDeadOrGhost(t.unit)
+    local readable=plain(dead)
+    if (UnitIsConnected and plain(UnitIsConnected(t.unit))==false)
+        or (UnitIsFeignDeath and plain(UnitIsFeignDeath(t.unit))==true) then
+        badge:Hide()
+    elseif readable==nil and badge.SetAlphaFromBoolean and issecretvalue and issecretvalue(dead) then
+        -- Let the client apply a restricted flag directly to the overlay's alpha.
+        badge:SetAlphaFromBoolean(dead,1,0)
+        badge:Show()
+    else
+        if readable==nil then
+            local state=api.FrameState and plain(api.FrameState(frame))
+            readable=state=="dead" or state=="ghost"
+        end
+        badge:SetAlpha(1)
+        badge:SetShown(readable==true)
+    end
 end
 
 local function bind(kind,frame,unit,preview)
@@ -727,12 +807,16 @@ local function bind(kind,frame,unit,preview)
     if not pet and not preview then scheduleTips(false) end
     local t=tiles[frame] or {slots={}}
     tiles[frame]=t
-    if unit~=t.unit or preview~=t.preview then t.level=nil end
+    if unit~=t.unit or preview~=t.preview then
+        t.level=nil
+        if ns.gearScore then ns.gearScore.clearFrame(frame) end
+    end
     t.kind,t.unit,t.preview=kind,unit,preview
     if not t.holder then t.holder=api.Attach(frame) end
     if not t.holder then tiles[frame]=nil;return end
     t.pet=pet
     updateDeathLabel(frame,t)
+    updatePetCC(t)
     t.cfg=settings(pet and "pet" or kind)
     if InCombatLockdown() then
         pending=true
@@ -754,10 +838,12 @@ local function toggle(mode)
     say(test and "Test active. Use /roddy off to stop." or "Test off.")
 end
 groups[1]={label="Display",items={
+    {type="button",label="Show raid GearScore",desc="Show scores above raid names for 60 seconds outside combat. Click again to hide.",func=function() if ns.gearScore then ns.gearScore.toggle() end end},
     {type="toggle",key="raid",label="Raid frames",desc="Applies to Raid 10, 20 and 40."},
     {type="toggle",key="raidDeadLabel",label="Dead label on raid frames",desc="Show DEAD in the center of a raid tile when the player is dead or has released."},
     {type="toggle",key="petRenew",label="Renew on pets",desc="Show your own and other priests’ Renew on DaylightUI pet, party pet and raid pet frames. Uses My Renew and Other Renew styles independently of player frame toggles."},
     {type="toggle",key="petMending",label="Mending on pets",desc="Show your own and other priests’ Prayer of Mending on enabled DaylightUI pet, party pet and raid pet frames. Uses each caster’s square style independently of player frame toggles."},
+    {type="toggle",key="petCrowdControl",label="Crowd control on pets",desc="Show a crowd control icon and cooldown in the center of DaylightUI pet, party pet and raid pet frames."},
     {type="toggle",key="party",label="Party frames",desc="Show enabled indicators on Daylight UI party frames, independently of raid frames."},
     {type="dropdown",key="debuffAnchor",label="Debuff tooltip position",values=anchors,
      desc="Party and raid debuffs only. Enable Debuff tooltip on hover in DUI. Locked icons update after combat."},
@@ -919,6 +1005,8 @@ local function start()
     if started then refresh();return end
     started=true
     if ns.travel then ns.travel.start(key,get) end
+    if ns.targetRange then ns.targetRange.start(get) end
+    if ns.gearScore then ns.gearScore.start(tiles,say,key) end
     setTips()
     api.On("FrameMade",bind,key)
     api.On("FrameUnitChanged",bind,key)
@@ -926,8 +1014,10 @@ local function start()
     api.On("FrameRemoved",function(_,frame)
         local t=tiles[frame]
         if t then
+            if ns.gearScore then ns.gearScore.clearFrame(frame) end
             t.unit=nil;t.preview=false;t.seen=false;t.level=nil
             updateDeathLabel(frame,t)
+            updatePetCC(t)
             if t.missing then showIndicator(t.missing,false) end
             for _,k in ipairs(levels) do if t[k] then showIndicator(t[k],false) end end
             for _,s in pairs(t.slots) do s.sample:Hide();showLive(s,false) end
@@ -1026,6 +1116,7 @@ dui:RegisterModule(scope,{plugin=key,label="Roddy Tools",defaults=defaults,
         {id="threat",label="Threat Indicators",desc="The red dot works independently of the Daylight UI border.",groups={groups[6],groups[7]}},
         ns.stockPage,
         ns.travel and ns.travel.page,
+        ns.targetRange and ns.targetRange.page,
     }},
     OnEnable=start,OnSettingChanged=refresh,OnSettingsChanged=refresh,OnStyleChanged=refresh})
 SLASH_RODDYSTOCK1="/rstock"
@@ -1038,8 +1129,12 @@ SLASH_RODDYRAIDAURAS1="/roddy"
 SLASH_RODDYRAIDAURAS2="/rra"
 SlashCmdList.RODDYRAIDAURAS=function(msg)
     msg=(msg or ""):match("^%s*(.-)%s*$"):lower()
-    if msg=="transport" and ns.travel then ns.travel.demo()
+    if msg=="gs check" and ns.gearScore then ns.gearScore.status()
+    elseif (msg=="gs" or msg=="gearscore") and ns.gearScore then ns.gearScore.toggle()
+    elseif msg=="transport" and ns.travel then ns.travel.demo()
     elseif msg=="transport reset" and ns.travel then ns.travel.reset()
+    elseif msg=="range" and ns.targetRange then
+        if not InCombatLockdown() then api.OpenOptions(scope..".range") end
     elseif msg=="stock" then
         openStock()
     elseif msg=="all" then
@@ -1065,12 +1160,12 @@ SlashCmdList.RODDYRAIDAURAS=function(msg)
         say("frames="..scan.frames.." containers="..scan.containers.." native="..scan.buttons.." errors="..scan.errors.." painter="..tostring(not not tipHandle).." combat="..tostring(not not InCombatLockdown()))
         local count=0
         for _ in pairs(tipButtons) do count=count+1 end
-        say("4.7.2 "..tostring(tipAnchor).." gap="..tostring(tipGap).." buttons="..count.." hover="..discovered.." paints="..paintCalls.." passes="..passes.." matched="..matched.." placed="..placed.." failures="..failures.." last="..lastTip)
+        say("4.7.3 "..tostring(tipAnchor).." gap="..tostring(tipGap).." buttons="..count.." hover="..discovered.." paints="..paintCalls.." passes="..passes.." matched="..matched.." placed="..placed.." failures="..failures.." last="..lastTip)
     elseif msg=="check" then
         local n=0
         local flags={}
         for _,a in ipairs(specs) do flags[#flags+1]=a[1].."="..tostring(get(a[1].."On")) end
-        say("4.7.2 petRenew="..tostring(get("petRenew")).." petMending="..tostring(get("petMending")).." combat="..tostring(not not InCombatLockdown()).." party="..tostring(get("party")).." raid="..tostring(get("raid")).." "..table.concat(flags," "))
+        say("4.7.3 petRenew="..tostring(get("petRenew")).." petMending="..tostring(get("petMending")).." combat="..tostring(not not InCombatLockdown()).." party="..tostring(get("party")).." raid="..tostring(get("raid")).." "..table.concat(flags," "))
         for _,t in pairs(tiles) do
             if t.unit and not t.preview and t.holder:IsVisible() and (not UnitExists("target") or plain(UnitIsUnit(t.unit,"target")) or plain(UnitIsUnit(t.unit,"player"))) then
                 n=n+1

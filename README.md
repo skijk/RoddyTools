@@ -1,8 +1,8 @@
 # Roddy Tools (DaylightUI Plugin)
 
-Boat and zeppelin timers, automatic restocking and party and raid indicators for WoW Forever.
+DaylightUI plugin for WoW Forever.
 
-[Download 4.7.2](https://github.com/skijk/RoddyTools/blob/downloads/RoddyTools-4.7.2.zip?raw=true) · [Release notes](https://github.com/skijk/RoddyTools/releases/tag/v4.7.2) · [Svenska](README.txt)
+[Download 4.7.3](https://github.com/skijk/RoddyTools/releases/download/v4.7.3/RoddyTools-4.7.3.zip) · [Changelog](CHANGELOG.md)
 
 ## Transport Timer
 
@@ -14,7 +14,7 @@ Use `/roddy transport` to preview and move the timers. Adjust their size, detect
 
 ## Auto Restock
 
-Set a shopping list for each character with `/roddy stock`. When you visit a vendor, Roddy Tools buys what you need to reach your targets. Set a gold limit per visit or hold **Shift** to skip a purchase.
+Set a per-character shopping list with `/roddy stock`. Enable auto-buy to restock at vendors. Set a gold limit per visit or hold **Shift** to skip a visit. The chat summary uses coin icons.
 
 ![Auto Restock shopping list showing 38 Morning Glory Dew in bags, a target of 40 and 2 missing](docs/images/auto-restock.png)
 
@@ -26,9 +26,15 @@ Shows the first missing buff on your priority list. Add custom buffs by spell ID
 
 ## Party and raid frames
 
-- **Raid Indicators** distinguish your Renew and Prayer of Mending from other priests’ casts, including on pets.
-- **Threat Indicators** highlight who has aggro.
+- **Raid Indicators** distinguish your Renew and Prayer of Mending from other priests' casts, including on pets. Raid frames show **DEAD** for dead or released players during combat.
+- **Pet crowd control** shows a spell icon and cooldown for effects such as Polymorph on player, party and raid pet frames.
+- **Threat Indicators** show aggro and a threat warning.
 - **Debuff Tooltips** let you choose where the tooltip appears and how far below the icon it sits.
+
+## GearScore and Target Range
+
+- **GearScore** appears in DaylightUI player tooltips when equipment data is available. Use `/roddy gs` outside combat to show scores above raid names for 60 seconds. Run it again to hide them. Other players must be within inspect range to obtain a new score.
+- **Target Range** shows movable distance text in yards or meters. Use `/roddy range` to choose a font, change text size or move it. When exact distance is unavailable, hostile targets can show an estimated range. A dash means no estimate is available.
 
 ## Setup
 
@@ -49,4 +55,4 @@ The arrows highlight Roddy Tools indicators. DaylightUI provides the role icons,
 ![Prayer of Mending and threat](docs/images/party.png)
 ![Renew, Prayer of Mending and missing Fortitude](docs/images/raid-detail.png)
 
-Developed with help from OpenAI Codex.
+GearScore formula credits are in [GearScore-NOTICE.txt](GearScore-NOTICE.txt).
