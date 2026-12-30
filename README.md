@@ -2,7 +2,7 @@
 
 DaylightUI plugin for WoW Forever.
 
-[Download 4.7.3](https://github.com/skijk/RoddyTools/releases/download/v4.7.3/RoddyTools-4.7.3.zip) · [Changelog](CHANGELOG.md)
+[Download 4.7.3](https://github.com/skijk/RoddyTools/blob/downloads/RoddyTools-4.7.3.zip?raw=true) · [Changelog](CHANGELOG.md)
 
 ## Transport Timer
 
