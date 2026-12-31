@@ -1,5 +1,12 @@
 # Changelog
 
+## 4.7.5
+
+- Show raid average GearScore for players with known scores. Place it next to Group 1, below the raid frames, or in a movable floating display.
+- Keep the last raid average visible in combat until the timer expires. Hide individual scores during combat so debuffs stay visible.
+- Add DaylightUI's **Test frame** toggle to Raid Indicators, Missing Buffs, and Threat Indicators. Explain the indicator squares in **Indicator key**.
+- Hold **Alt** over an item on DaylightUI's Auction House **Buy** tab to see 14 days of recorded daily low prices.
+
 ## 4.7.4
 
 - Color GearScore by configurable thresholds on raid frames and in player tooltips.

@@ -11,11 +11,13 @@ Party and raid indicators, GearScore, target distance, vendor restocking, and tr
 - **Threat indicators** have separate aggro and warning dots independent of DaylightUI's aggro border.
 - **Debuff tooltips** have adjustable anchors and spacing on party and raid frames.
 
-Customize indicator colors, sizes, borders, and positions in DaylightUI. Preview healing, missing-buff, and threat indicators before using them in a group.
+Customize indicator colors, sizes, borders, and positions in DaylightUI. Preview your raid layout with **Test frame** at the top of **Raid Indicators**, **Missing Buffs**, or **Threat Indicators**. The **Indicator key** labels the healing squares using your configured colors and explains the missing-buff square.
 
 ## GearScore
 
-Player tooltips show GearScore when equipment data is available. Run `/roddy gs` outside combat to show scores above raid names for 60 seconds. Run it again to hide them. New scores depend on inspect range and the game's response.
+Player tooltips show GearScore when equipment data is available. Run `/roddy gs` outside combat to show individual scores and the raid average for up to 60 seconds. In combat, individual scores disappear so debuffs stay visible. The last calculated average stays until the timer expires. New scores depend on inspect range and the game's response.
+
+Under **Raid Indicators → Raid average GearScore**, place the average below the raid frames, to either side of Group 1, or in a draggable floating display. You can also hide it. The count shows how many players contributed a known score.
 
 Set score colors for both raid frames and tooltips under **Raid Indicators → GearScore colors**. Your raid score updates when you change equipment.
 
@@ -26,6 +28,10 @@ Use `/roddy range` to configure movable distance text in yards or meters. Follow
 ## Auto Restock
 
 Use `/roddy stock` to set up a per-character shopping list. Add items by ID or Shift-click an item link, set target quantities, and enable items individually. Auto-buy is off by default. When enabled, it buys whole packs sold for gold up to your targets and spending limit. Hold **Shift** when opening a vendor to skip the visit. Optional chat summaries show costs with coin icons.
+
+## Auction House Buy History
+
+With DaylightUI's **Auction House** module enabled, hold **Alt** and hover over an item on **Buy** to see the lowest recorded price each day for the last 14 days.
 
 ## Transport Timer
 

@@ -752,6 +752,7 @@ end
 local function refresh()
     if not started then return end
     if ns.targetRange then ns.targetRange.refresh() end
+    if ns.gearScore then ns.gearScore.refresh() end
     if InCombatLockdown() then pending=true;return end
     pending=false
     setTips()
@@ -841,7 +842,7 @@ local function toggle(mode)
     say(test and "Test active. Use /roddy off to stop." or "Test off.")
 end
 groups[1]={label="Display",items={
-    {type="button",label="Show raid GearScore",desc="Show scores above raid names for 60 seconds outside combat. Click again to hide.",func=function() if ns.gearScore then ns.gearScore.toggle() end end},
+    {type="button",label="Show raid GearScore",desc="Start a 60-second display outside combat. Only the last raid average stays visible in combat. Click again to hide.",func=function() if ns.gearScore then ns.gearScore.toggle() end end},
     {type="toggle",key="raid",label="Raid frames",desc="Applies to Raid 10, 20 and 40."},
     {type="toggle",key="raidDeadLabel",label="Dead label on raid frames",desc="Show DEAD in the center of a raid tile when the player is dead or has released."},
     {type="toggle",key="petRenew",label="Renew on pets",desc="Show your own and other priests’ Renew on DaylightUI pet, party pet and raid pet frames. Uses My Renew and Other Renew styles independently of player frame toggles."},
@@ -1010,6 +1011,7 @@ local function start()
     if ns.travel then ns.travel.start(key,get) end
     if ns.targetRange then ns.targetRange.start(get) end
     if ns.gearScore then ns.gearScore.start(tiles,say,key,get) end
+    if ns.auctionHistory then ns.auctionHistory.start() end
     setTips()
     api.On("FrameMade",bind,key)
     api.On("FrameUnitChanged",bind,key)
@@ -1112,11 +1114,29 @@ local function start()
         end
     end)
 end
+local function legendColor(key,text)
+    local rgb=get(key.."Color")
+    return ("|cff%02x%02x%02x%s|r"):format(
+        math.floor(rgb[1]*255+.5),math.floor(rgb[2]*255+.5),math.floor(rgb[3]*255+.5),text)
+end
+local indicatorKey={label="Indicator key",desc="Turn on Test frame at the top of the page to see enabled indicators in your raid layout.",items={
+    {type="text",label=function()
+        return "Renew · "..legendColor("myRenew","Yours").." · "..legendColor("otherRenew","Other priest")
+    end},
+    {type="text",label=function()
+        return "Prayer of Mending · "..legendColor("myMending","Yours").." · "..legendColor("otherMending","Other priest")
+    end},
+    {type="text",label="Missing buff · The square uses the color of the first missing buff on your list."},
+}}
 dui:RegisterModule(scope,{plugin=key,label="Roddy Tools",defaults=defaults,
     options={pages={
-        {id="main",label="Raid Indicators",desc="Renew and Prayer of Mending by caster.",groups={groups[1],groups[2],groups[3],groups[4],groups[5],ns.raidPreset,ns.gearScore and ns.gearScore.colorGroup}},
-        {id="missing",label="Missing Buffs",desc="First missing buff wins. Use Up and Down to change priority. Enter a buff spell ID in any custom slot.",groups={priority,groups[8],palette}},
-        {id="threat",label="Threat Indicators",desc="The red dot works independently of the Daylight UI border.",groups={groups[6],groups[7]}},
+        {id="main",label="Raid Indicators",desc="Renew and Prayer of Mending by caster.",preview={"raid"},
+            groups={groups[1],indicatorKey,groups[2],groups[3],groups[4],groups[5],ns.raidPreset,
+                ns.gearScore and ns.gearScore.colorGroup,ns.gearScore and ns.gearScore.averageGroup}},
+        {id="missing",label="Missing Buffs",desc="First missing buff wins. Use Up and Down to change priority. Enter a buff spell ID in any custom slot.",
+            preview={"raid"},groups={priority,groups[8],palette}},
+        {id="threat",label="Threat Indicators",desc="The red dot works independently of the Daylight UI border.",
+            preview={"raid"},groups={groups[6],groups[7]}},
         ns.stockPage,
         ns.travel and ns.travel.page,
         ns.targetRange and ns.targetRange.page,
@@ -1163,12 +1183,12 @@ SlashCmdList.RODDYRAIDAURAS=function(msg)
         say("frames="..scan.frames.." containers="..scan.containers.." native="..scan.buttons.." errors="..scan.errors.." painter="..tostring(not not tipHandle).." combat="..tostring(not not InCombatLockdown()))
         local count=0
         for _ in pairs(tipButtons) do count=count+1 end
-        say("4.7.4 "..tostring(tipAnchor).." gap="..tostring(tipGap).." buttons="..count.." hover="..discovered.." paints="..paintCalls.." passes="..passes.." matched="..matched.." placed="..placed.." failures="..failures.." last="..lastTip)
+        say("4.7.5 "..tostring(tipAnchor).." gap="..tostring(tipGap).." buttons="..count.." hover="..discovered.." paints="..paintCalls.." passes="..passes.." matched="..matched.." placed="..placed.." failures="..failures.." last="..lastTip)
     elseif msg=="check" then
         local n=0
         local flags={}
         for _,a in ipairs(specs) do flags[#flags+1]=a[1].."="..tostring(get(a[1].."On")) end
-        say("4.7.4 petRenew="..tostring(get("petRenew")).." petMending="..tostring(get("petMending")).." combat="..tostring(not not InCombatLockdown()).." party="..tostring(get("party")).." raid="..tostring(get("raid")).." "..table.concat(flags," "))
+        say("4.7.5 petRenew="..tostring(get("petRenew")).." petMending="..tostring(get("petMending")).." combat="..tostring(not not InCombatLockdown()).." party="..tostring(get("party")).." raid="..tostring(get("raid")).." "..table.concat(flags," "))
         for _,t in pairs(tiles) do
             if t.unit and not t.preview and t.holder:IsVisible() and (not UnitExists("target") or plain(UnitIsUnit(t.unit,"target")) or plain(UnitIsUnit(t.unit,"player"))) then
                 n=n+1

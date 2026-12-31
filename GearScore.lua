@@ -11,7 +11,7 @@ local tiers = {
 }
 local gray = {.72, .72, .72}
 local getSetting
-G.defaults = {}
+G.defaults = {gsAveragePosition="below"}
 G.colorGroup = {label="GearScore colors",
     desc="Set the minimum score for each color on raid frames and in tooltips. Scores below Green are gray.",
     items={}}
@@ -101,10 +101,21 @@ local labels, cache, attempted = {}, {}, {}
 local observesInspect = false
 local stats, wanted
 local tooltipLabel = "GearScore"
+local averageFrame, averageText, averageBackground
+local moveAverage, draggingAverage, combatPaused
+
+local function averagePosition()
+    return getSetting and getSetting("gsAveragePosition") or "below"
+end
+
+local function hideIndividualScores()
+    for _, label in pairs(labels) do label:Hide() end
+end
 
 local function stopRaid()
     expires = nil
-    for _, label in pairs(labels) do label:Hide() end
+    hideIndividualScores()
+    if averageFrame and not moveAverage then averageFrame:Hide() end
     if not wanted then pending = nil; driver:Hide() end
 end
 
@@ -179,6 +190,157 @@ local function usable(frame, tile)
     return tile.kind == "raid" and frame:IsVisible() and tile.unit and not tile.preview
 end
 
+local function extendBounds(bounds, frame)
+    if not frame.GetRect then return bounds end
+    local x, y, w, h = frame:GetRect()
+    x, y, w, h = plain(x), plain(y), plain(w), plain(h)
+    if not x or not y or not w or not h then return bounds end
+    local scale = frame:GetEffectiveScale() / UIParent:GetEffectiveScale()
+    local left, bottom = x * scale, y * scale
+    local right, top = (x + w) * scale, (y + h) * scale
+    if not bounds then return {left=left, right=right, bottom=bottom, top=top} end
+    bounds.left = math.min(bounds.left, left)
+    bounds.right = math.max(bounds.right, right)
+    bounds.bottom = math.min(bounds.bottom, bottom)
+    bounds.top = math.max(bounds.top, top)
+    return bounds
+end
+
+local function placeAverage(point, relative, x, y)
+    if draggingAverage then return end
+    if averageFrame.anchor == point and averageFrame.relative == relative
+        and averageFrame.x == x and averageFrame.y == y then return end
+    averageFrame:ClearAllPoints()
+    averageFrame:SetPoint(point, UIParent, relative, x, y)
+    averageFrame.anchor, averageFrame.relative, averageFrame.x, averageFrame.y = point, relative, x, y
+    averageText:ClearAllPoints()
+    averageText:SetPoint(point, averageFrame, point, point == "LEFT" and 3 or point == "RIGHT" and -3 or 0, 0)
+end
+
+local function stopAverageDrag()
+    if not draggingAverage then return end
+    draggingAverage = nil
+    averageFrame:StopMovingOrSizing()
+    averageFrame:SetUserPlaced(false)
+    local x, y = averageFrame:GetCenter()
+    local px, py = UIParent:GetCenter()
+    if x and y and px and py then
+        RoddyGearScorePosition.x, RoddyGearScorePosition.y = x - px, y - py
+    end
+    averageFrame.anchor = nil
+end
+
+local function makeAverage()
+    if not UIParent then return end
+    if type(RoddyGearScorePosition) ~= "table" then RoddyGearScorePosition = {} end
+    averageFrame = CreateFrame("Frame", nil, UIParent)
+    averageFrame:SetSize(154, 24)
+    averageFrame:SetFrameStrata("MEDIUM")
+    averageFrame:SetClampedToScreen(true)
+    averageFrame:SetMovable(true)
+    averageFrame:EnableMouse(false)
+    averageFrame:RegisterForDrag("LeftButton")
+    averageFrame:SetScript("OnDragStart", function()
+        if not moveAverage then return end
+        draggingAverage = true
+        averageFrame:StartMoving()
+    end)
+    averageFrame:SetScript("OnDragStop", stopAverageDrag)
+    averageFrame:SetScript("OnHide", stopAverageDrag)
+    averageBackground = averageFrame:CreateTexture(nil, "BACKGROUND")
+    averageBackground:SetAllPoints()
+    averageBackground:SetColorTexture(.05, .08, .11, .85)
+    averageBackground:Hide()
+    averageText = api.Text and api.Text(averageFrame, "body", "CENTER")
+        or averageFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    averageText:SetShadowColor(0, 0, 0, 1)
+    averageText:SetShadowOffset(1, -1)
+end
+
+local function drawAverage(total, count, size, raidBounds, groupBounds)
+    local position = averagePosition()
+    local point, relative, x, y
+    if (count > 0 or moveAverage) and position == "floating" then
+        if not averageFrame then makeAverage() end
+        if not averageFrame then return end
+        point, relative = "CENTER", "CENTER"
+        x, y = RoddyGearScorePosition.x or 0, RoddyGearScorePosition.y or -135
+    elseif count > 0 and position == "below" and raidBounds then
+        point, relative = "TOP", "BOTTOMLEFT"
+        x, y = (raidBounds.left + raidBounds.right) / 2, raidBounds.bottom - 5
+    elseif count > 0 and groupBounds and (position == "left" or position == "right") then
+        local left = position == "left"
+        point, relative = left and "RIGHT" or "LEFT", "BOTTOMLEFT"
+        x = left and groupBounds.left - 5 or groupBounds.right + 5
+        y = (groupBounds.bottom + groupBounds.top) / 2
+    else
+        if averageFrame then averageFrame:Hide() end
+        return
+    end
+    if not averageFrame then makeAverage() end
+    if not averageFrame then return end
+    placeAverage(point, relative, x, y)
+    local score = count > 0 and math.floor(total / count + .5)
+    local label = score and ("Avg GS %d (%d/%d)"):format(score, count, size) or "Average GearScore"
+    if averageFrame.label ~= label then
+        averageText:SetText(label)
+        averageFrame.label = label
+    end
+    local color = score and scoreColor(score) or gray
+    if averageFrame.color ~= color then
+        averageText:SetTextColor(unpack(color))
+        averageFrame.color = color
+    end
+    averageFrame:Show()
+end
+
+local function setAverageMove(on)
+    moveAverage = on
+    if not averageFrame then return end
+    if not on then stopAverageDrag() end
+    averageFrame:EnableMouse(on)
+    averageBackground:SetShown(on)
+    if not expires and not on then averageFrame:Hide() end
+end
+
+local function pauseForCombat()
+    combatPaused = true
+    wanted, pending = nil, nil
+    setAverageMove(false)
+    hideIndividualScores()
+    if averageFrame and averageFrame.label == "Average GearScore" then averageFrame:Hide() end
+    -- Keep the last computed average and its normal expiration without inspecting in combat.
+    if not expires then driver:Hide() end
+end
+
+local function floatingOnly(read) return read("gsAveragePosition") ~= "floating" end
+G.averageGroup = {label="Raid average GearScore", items={
+    {type="dropdown", key="gsAveragePosition", label="Average position",
+        values={below="Below raid frames", right="Right of Group 1", left="Left of Group 1",
+            floating="Floating", off="Hidden"},
+        order={"below", "right", "left", "floating", "off"},
+        desc="Show the raid average with /roddy gs. The count shows how many players have a known score."},
+    {type="button", label="Toggle average move mode", disabled=floatingOnly,
+        desc="Drag the floating average. Click again to lock it.", func=function()
+            if averagePosition() ~= "floating" or InCombatLockdown() then return end
+            if not averageFrame then makeAverage() end
+            if not averageFrame then return end
+            setAverageMove(not moveAverage)
+            if moveAverage and not expires then drawAverage(0, 0, 0) end
+        end},
+    {type="button", label="Reset floating average", disabled=floatingOnly,
+        desc="Move the floating average back below the screen center.", func=function()
+            if not averageFrame then return end
+            stopAverageDrag()
+            RoddyGearScorePosition.x, RoddyGearScorePosition.y = nil, nil
+            if not expires and moveAverage then drawAverage(0, 0, 0) end
+        end},
+}}
+
+function G.refresh()
+    if moveAverage and averagePosition() ~= "floating" then setAverageMove(false) end
+end
+
 local function draw(frame, tile, score)
     local label = labels[frame]
     if score == nil then
@@ -247,17 +409,36 @@ end
 
 local function tick()
     local now = GetTime()
-    if InCombatLockdown() then wanted = nil; stopRaid(); return end
+    if expires and now >= expires then stopRaid() end
+    if InCombatLockdown() then
+        if not combatPaused then pauseForCombat() end
+        return
+    end
+    combatPaused = false
     if wanted then
         local unit = tooltipUnit(tooltipParts())
         if type(unit) ~= "string" or guidOf(unit) ~= wanted.guid or now >= wanted.untilTime then wanted = nil
         else wanted.unit = unit end
     end
-    if expires and now >= expires then stopRaid() end
     if not expires and not wanted then pending = nil; driver:Hide(); return end
     local selfGUID = guidOf("player")
     local units, queue, frameGuids = {}, {}, {}
     local raidTiles = expires and tiles or {}
+    local position = averagePosition()
+    local raidSize = expires and position ~= "off" and IsInRaid and plain(IsInRaid())
+        and plain(GetNumGroupMembers()) or 0
+    local groupOne = {}
+    local groupSide = position == "left" or position == "right"
+    for i = 1, raidSize do
+        local unit = "raid" .. i
+        local guid = guidOf(unit)
+        if guid and not units[guid] then
+            units[guid] = unit
+            queue[#queue + 1] = guid
+            if groupSide and plain(select(3, GetRaidRosterInfo(i))) == 1 then groupOne[guid] = true end
+        end
+    end
+    local raidBounds, groupBounds
     for frame, tile in pairs(raidTiles) do
         local guid
         if usable(frame, tile) then guid = guidOf(tile.unit) end
@@ -265,6 +446,12 @@ local function tick()
         if guid and not units[guid] then
             units[guid] = tile.unit
             queue[#queue + 1] = guid
+        end
+        if guid and UIParent then
+            if position == "below" then raidBounds = extendBounds(raidBounds, frame) end
+            if groupSide and (raidSize == 0 or groupOne[guid]) then
+                groupBounds = extendBounds(groupBounds, frame)
+            end
         end
     end
     if wanted and wanted.unit then units[wanted.guid] = wanted.unit end
@@ -278,14 +465,17 @@ local function tick()
         if score then saveScore(selfGUID, score, now) end
     end
     if expires then
-        local found, scored = 0, 0
+        local found, scored, total, count = 0, 0, 0, 0
         for _, guid in ipairs(queue) do
+            local score = known(guid, now)
             if guid ~= selfGUID then
                 found = found + 1
-                if known(guid, now) then scored = scored + 1 end
+                if score then scored = scored + 1 end
             end
+            if score then total, count = total + score, count + 1 end
         end
         stats.found, stats.scored = found, scored
+        drawAverage(total, count, math.max(raidSize, #queue), raidBounds, groupBounds)
         for frame, tile in pairs(raidTiles) do
             local guid = frameGuids[frame]
             draw(frame, tile, guid and known(guid, now))
@@ -334,8 +524,12 @@ function G.start(raidTiles, printer, key, readSetting)
     driver:RegisterEvent("PLAYER_REGEN_DISABLED")
     driver:RegisterEvent("PLAYER_ENTERING_WORLD")
     driver:SetScript("OnEvent", function(_, event, value)
-        if event == "PLAYER_REGEN_DISABLED" or event == "PLAYER_ENTERING_WORLD" then
-            wanted = nil; stopRaid(); return
+        if event == "PLAYER_REGEN_DISABLED" then
+            pauseForCombat()
+            return
+        end
+        if event == "PLAYER_ENTERING_WORLD" then
+            wanted = nil; setAverageMove(false); stopRaid(); return
         end
         if event == "PLAYER_EQUIPMENT_CHANGED" then
             local guid = guidOf("player")
@@ -368,7 +562,7 @@ function G.start(raidTiles, printer, key, readSetting)
     if hooksecurefunc and NotifyInspect then
         observesInspect = pcall(hooksecurefunc, "NotifyInspect", function(unit)
             lastInspect = GetTime()
-            if not expires and not wanted then return end
+            if InCombatLockdown() or (not expires and not wanted) then return end
             local guid = type(plain(unit)) == "string" and guidOf(unit)
             -- The game keeps only the last inspection, including requests by other addons.
             if guid and guid ~= guidOf("player") then
