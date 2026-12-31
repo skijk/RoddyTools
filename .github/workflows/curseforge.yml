@@ -1,0 +1,102 @@
+name: Publish to CurseForge
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Published stable tag to check or upload (for example v4.7.3)
+        required: true
+        type: string
+      upload:
+        description: Upload to CurseForge. Leave unchecked for a dry run.
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: curseforge-${{ github.event.release.tag_name || inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.event_name == 'workflow_dispatch' || github.event.release.prerelease == false
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+      UPLOAD: ${{ github.event_name == 'release' || inputs.upload }}
+      CURSEFORGE_PROJECT_ID: ${{ vars.CURSEFORGE_PROJECT_ID }}
+    steps:
+      - name: Verify the GitHub release and ZIP
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Use a stable tag such as v4.7.3."
+            exit 1
+          fi
+          version="${TAG#v}"
+          zip="RoddyTools-$version.zip"
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json body,isDraft,isPrerelease > release.json
+          jq -er 'select(.isDraft == false and .isPrerelease == false) | .body | strings | select(test("\\S"))' release.json > changelog.md
+          curl --fail --silent --show-error --retry 2 \
+            "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/downloads/$zip" --output "$zip"
+          unzip -tq "$zip"
+          toc="$(unzip -p "$zip" RoddyTools/RoddyTools.toc | tr -d '\r')"
+          if ! grep -Fxq "## Version: $version" <<< "$toc"; then
+            echo "::error::The version in the ZIP must match the GitHub tag."
+            exit 1
+          fi
+          interface="$(sed -nE 's/^## Interface: ([0-9]+)$/\1/p' <<< "$toc")"
+          if [[ ! "$interface" =~ ^[0-9]{5,6}$ ]]; then
+            echo "::error::Expected one WoW Forever Interface number in RoddyTools.toc."
+            exit 1
+          fi
+          printf 'ARCHIVE=%s\nVERSION=%s\nGAME_VERSION=%d.%d.%d\n' \
+            "$zip" "$version" "$((interface / 10000))" "$((interface / 100 % 100))" "$((interface % 100))" >> "$GITHUB_ENV"
+
+      - name: Verify CurseForge settings and prepare the changelog
+        env:
+          CURSEFORGE_API_TOKEN: ${{ secrets.CURSEFORGE_API_TOKEN }}
+        shell: bash
+        run: |
+          if [[ ! "$CURSEFORGE_PROJECT_ID" =~ ^[0-9]+$ || -z "$CURSEFORGE_API_TOKEN" ]]; then
+            echo "::error::Add the CURSEFORGE_PROJECT_ID variable and CURSEFORGE_API_TOKEN secret in the repository's Actions settings."
+            exit 1
+          fi
+          curl --fail --silent --show-error --retry 2 \
+            --header "X-Api-Token: $CURSEFORGE_API_TOKEN" \
+            https://wow.curseforge.com/api/game/wow/versions --output versions.json
+          # 88568 is CurseForge's game version type for WoW Forever.
+          if ! game_version_id="$(jq -er --arg version "$GAME_VERSION" '
+            [.[] | select(.gameVersionTypeID == 88568 and .name == $version) | .id]
+            | select(length == 1) | .[0] | numbers
+          ' versions.json)"; then
+            echo "::error::CurseForge did not return one WoW Forever match for $GAME_VERSION."
+            exit 1
+          fi
+          jq -n --arg name "Roddy Tools $VERSION" --rawfile notes changelog.md --argjson id "$game_version_id" \
+            '{displayName: $name, changelog: $notes, changelogType: "markdown", releaseType: "release",
+              gameVersions: [$id], relations: {projects: [{slug: "daylightui", type: "requiredDependency"}]}}' > metadata.json
+          printf 'Prepared %s for WoW Forever %s (CurseForge version ID %s).\n' "$ARCHIVE" "$GAME_VERSION" "$game_version_id"
+
+      - name: Upload to CurseForge
+        if: env.UPLOAD == 'true'
+        env:
+          CURSEFORGE_API_TOKEN: ${{ secrets.CURSEFORGE_API_TOKEN }}
+        shell: bash
+        run: |
+          curl --fail-with-body --silent --show-error \
+            --header "X-Api-Token: $CURSEFORGE_API_TOKEN" \
+            --form 'metadata=<metadata.json' --form "file=@$ARCHIVE" \
+            "https://wow.curseforge.com/api/projects/$CURSEFORGE_PROJECT_ID/upload-file" --output result.json
+          file_id="$(jq -er '.id | numbers' result.json)"
+          echo "CurseForge accepted file $file_id."
+
+      - name: Report dry run
+        if: env.UPLOAD != 'true'
+        run: echo "Dry run passed. No file was uploaded."
