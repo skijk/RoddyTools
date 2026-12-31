@@ -9,7 +9,7 @@ Party and raid indicators, GearScore, target distance, vendor restocking, and tr
 - **Healing indicators** distinguish your **Renew** and **Prayer of Mending** from other priests' casts. Party and raid displays can be enabled separately. Renew and Mending also have separate pet toggles.
 - **Raid deaths** show a **DEAD** label for dead or released players during combat, including on dimmed frames.
 - **Pet crowd control** shows the spell icon and cooldown for effects such as Polymorph on your pet and on party and raid pets. The filter excludes ordinary debuffs.
-- **Missing buffs** checks Fortitude, Divine Spirit, and up to four additional spells by ID. Enable and color each check separately, then reorder the list. One square shows the highest-priority missing buff.
+- **Missing buffs** checks Fortitude, Divine Spirit, and up to four additional spells by ID. Enable and color each check separately, then reorder the list. If a player is missing several buffs, the square shows the color of the first missing buff on your list.
 - **Threat indicators** have separate aggro and warning dots independent of DaylightUI's aggro border.
 - **Debuff tooltips** have adjustable anchors and spacing on party and raid frames.
 
