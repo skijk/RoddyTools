@@ -44,6 +44,25 @@ jobs:
           gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json body,isDraft,isPrerelease > release.json
           jq -er 'select(.isDraft == false and .isPrerelease == false) | .body | strings | select(test("\\S"))' release.json > changelog.md
           curl --fail --silent --show-error --retry 2 \
+            "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/main/CHANGELOG.md" --output history.md
+          # Keep the release notes first and include only versions older than this ZIP.
+          if ! awk -v heading="## $version" '
+            /^## / {
+              if (found) older = 1
+              if ($0 == heading) found = 1
+            }
+            older { print }
+            END { if (!found) exit 1 }
+          ' history.md > older-changes.md; then
+            echo "::error::Add a $version section to CHANGELOG.md on main before publishing."
+            exit 1
+          fi
+          if [[ -s older-changes.md ]]; then
+            printf '\n---\n\n# Previous releases\n\n' >> changelog.md
+            cat older-changes.md >> changelog.md
+          fi
+          printf '\n[Full changelog](https://github.com/%s/blob/main/CHANGELOG.md)\n' "$GITHUB_REPOSITORY" >> changelog.md
+          curl --fail --silent --show-error --retry 2 \
             "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/downloads/$zip" --output "$zip"
           unzip -tq "$zip"
           toc="$(unzip -p "$zip" RoddyTools/RoddyTools.toc | tr -d '\r')"
