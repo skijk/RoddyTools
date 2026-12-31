@@ -17,6 +17,8 @@ Customize indicator colors, sizes, borders, and positions in DaylightUI. Preview
 
 Player tooltips show GearScore when equipment data is available. Run `/roddy gs` outside combat to show scores above raid names for 60 seconds. Run it again to hide them. New scores depend on inspect range and the game's response.
 
+Set score colors for both raid frames and tooltips under **Raid Indicators → GearScore colors**. Your raid score updates when you change equipment.
+
 ## Target Range
 
 Use `/roddy range` to configure movable distance text in yards or meters. Follow the DaylightUI General font or pick a different font and size. Hostile targets can show a range estimate when exact distance is unavailable. A dash means no estimate is available.

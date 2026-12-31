@@ -2,7 +2,7 @@
 
 Party and raid indicators, GearScore, target distance, vendor restocking, and transport timers for WoW Forever.
 
-[Download 4.7.3](https://github.com/skijk/RoddyTools/blob/downloads/RoddyTools-4.7.3.zip?raw=true) · [Changelog](CHANGELOG.md)
+[Download 4.7.4](https://github.com/skijk/RoddyTools/blob/downloads/RoddyTools-4.7.4.zip?raw=true) · [Changelog](CHANGELOG.md)
 
 ## Party, raid, and pet frames
 
@@ -22,6 +22,8 @@ Customize indicator colors, sizes, borders, and positions in DaylightUI. Preview
 ## GearScore
 
 Player tooltips show GearScore when equipment data is available. Run `/roddy gs` outside combat to show scores above raid names for 60 seconds. Run it again to hide them. New scores depend on inspect range and the game's response.
+
+Set score colors for both raid frames and tooltips under **Raid Indicators → GearScore colors**. Your raid score updates when you change equipment.
 
 ## Target Range
 

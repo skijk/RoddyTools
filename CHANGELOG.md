@@ -1,5 +1,10 @@
 # Changelog
 
+## 4.7.4
+
+- Color GearScore by configurable thresholds on raid frames and in player tooltips.
+- Show raid scores sooner after inspection and recalculate your own score when you swap gear.
+
 ## 4.7.3
 
 - Show **DEAD** on raid frames during combat, including on dimmed frames.

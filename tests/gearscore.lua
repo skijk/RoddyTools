@@ -4,6 +4,7 @@ local now, combat = 0, false
 local events, driver, hook, request = {}, nil, nil, nil
 local guids = {player="self",raid1="self",raid2="other",target="other"}
 local canInspect = true
+local ownExtra, otherExtra = false, false
 function GetTime() return now end
 function InCombatLockdown() return combat end
 function UnitGUID(unit) return guids[unit] end
@@ -12,6 +13,9 @@ function CheckInteractDistance() return false end
 function UnitClass() return "Priest", "PRIEST" end
 function GetInventoryItemLink(unit, slot)
     if slot == 1 and (unit == "player" or request == unit and now >= 1) then return "helm" end
+    if slot == 5 and (unit == "player" and ownExtra or unit ~= "player" and request == unit and otherExtra) then
+        return "chest"
+    end
 end
 function GetInventoryItemID() end
 C_Item = {GetItemInfo=function()
@@ -33,7 +37,8 @@ end
 local name = {IsShown=function() return true end}
 local function holder()
     return {CreateFontString=function(self)
-        local label = {SetTextColor=noop, SetShadowColor=noop, SetShadowOffset=noop, ClearAllPoints=noop,
+        local label = {SetTextColor=function(self, r, g, b) self.color={r, g, b} end,
+            SetShadowColor=noop, SetShadowOffset=noop, ClearAllPoints=noop,
             SetPoint=function(_, _, relative) assert(relative==name) end,
             SetText=function(self, value) self.text=value end, Show=function(self) self.shown=true end,
             Hide=function(self) self.shown=false end}
@@ -64,9 +69,11 @@ local ns = {}
 assert(loadfile("GearScore.lua"))("RoddyTools", ns)
 local gear = ns.gearScore
 local status
-gear.start(tiles, function(message) status=message end, "RoddyTools")
+local settings = {}
+gear.start(tiles, function(message) status=message end, "RoddyTools", function(key) return settings[key] end)
 gear.toggle()
 assert(driver.shown and request == "target")
+assert(playerTile.holder.label.text == "68")
 events.OnEvent(driver, "INSPECT_READY", "other")
 local function tick(at)
     now = at
@@ -74,11 +81,30 @@ local function tick(at)
 end
 tick(.25)
 assert(playerTile.holder.label.text == "68")
+assert(playerTile.holder.label.color[1] == .72)
 assert(not otherTile.holder.label)
 tick(1)
-tick(1.5)
-tick(1.75)
+assert(not otherTile.holder.label)
+tick(1.25)
 assert(otherTile.holder.label.text == "68" and otherTile.holder.label.shown)
+ownExtra=true
+events.OnEvent(driver, "PLAYER_EQUIPMENT_CHANGED")
+assert(playerTile.holder.label.text == "136")
+ownExtra=false
+events.OnEvent(driver, "PLAYER_EQUIPMENT_CHANGED")
+assert(playerTile.holder.label.text == "68")
+settings.gsGreenMin = 68
+tick(2)
+assert(otherTile.holder.label.color[1] == .35 and otherTile.holder.label.color[2] == 1)
+settings.gsBlueMin = 68
+tick(2.25)
+assert(otherTile.holder.label.color[1] == .36 and otherTile.holder.label.color[2] == .7)
+settings.gsPurpleMin = 68
+tick(2.5)
+assert(otherTile.holder.label.color[1] == .8 and otherTile.holder.label.color[2] == .52)
+settings.gsOrangeMin = 68
+tick(2.75)
+assert(otherTile.holder.label.color[1] == 1 and otherTile.holder.label.color[2] == .64)
 gear.status()
 assert(status:find("scores 1, requests 1, replies 1", 1, true))
 gear.clearFrame(otherFrame)
@@ -133,10 +159,11 @@ guids.mouseover = "tooltip-player"
 tipUnit = "mouseover"
 GameTooltip = {IsShown=function() return tipUnit~=nil end, GetUnit=function() return "Player", tipUnit end}
 function UnitIsPlayer(unit) return unit~="npc" end
-local tooltipValue
-local lines = {Line=function(label, value)
+local tooltipValue, tooltipColor
+local lines = {Line=function(label, value, color)
     assert(label=="GearScore")
     tooltipValue=value
+    tooltipColor=color
 end}
 tooltipLine(lines, {unit="npc"})
 assert(not driver.shown)
@@ -145,15 +172,24 @@ assert(driver.shown and tooltipValue==nil)
 tick(77)
 assert(request=="mouseover")
 events.OnEvent(driver, "INSPECT_READY", "tooltip-player")
+now=77.125
+events.OnEvent(driver, "UNIT_INVENTORY_CHANGED", "mouseover")
+tick(77.375)
+assert(not refreshed)
+now=77.5
+otherExtra=true
+events.OnEvent(driver, "UNIT_INVENTORY_CHANGED", "mouseover")
+tick(77.75)
+assert(not refreshed)
 tick(78)
-tick(78.5)
 assert(refreshed and not driver.shown)
 tooltipLine(lines, {unit="mouseover"})
-assert(tooltipValue=="68")
+assert(tooltipValue=="136")
+assert(tooltipColor[1]==1 and tooltipColor[2]==.64)
 combat = true
 tooltipValue=nil
 tooltipLine(lines, {unit="mouseover"})
-assert(tooltipValue=="68" and not driver.shown)
+assert(tooltipValue=="136" and not driver.shown)
 guids.mouseover = "uninspected"
 tooltipValue=nil
 tooltipLine(lines, {unit="mouseover"})

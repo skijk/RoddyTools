@@ -3,7 +3,37 @@ local api = DaylightUI and DaylightUI.API
 local G = {}
 ns.gearScore = G
 
+local tiers = {
+    {key="gsGreenMin", label="Green", minimum=588, color={.35, 1, .42}},
+    {key="gsBlueMin", label="Blue", minimum=742, color={.36, .7, 1}},
+    {key="gsPurpleMin", label="Purple", minimum=831, color={.8, .52, 1}},
+    {key="gsOrangeMin", label="Orange", minimum=950, color={1, .64, .25}},
+}
+local gray = {.72, .72, .72}
+local getSetting
+G.defaults = {}
+G.colorGroup = {label="GearScore colors",
+    desc="Set the minimum score for each color on raid frames and in tooltips. Scores below Green are gray.",
+    items={}}
+for _, tier in ipairs(tiers) do
+    G.defaults[tier.key] = tier.minimum
+    G.colorGroup.items[#G.colorGroup.items + 1] = {
+        type="slider", key=tier.key, label=tier.label.." minimum GearScore", min=0, max=2500, step=1,
+        desc="Minimum score for "..tier.label:lower()..". The highest color tier that qualifies takes priority.",
+    }
+end
+
+local function scoreColor(score)
+    for i = #tiers, 1, -1 do
+        local tier = tiers[i]
+        local minimum = getSetting and tonumber(getSetting(tier.key)) or tier.minimum
+        if score >= minimum then return tier.color end
+    end
+    return gray
+end
+
 local duration, freshFor, inspectGap = 60, 300, 2.2
+local inspectSettle, fallbackReadDelay = .25, 1
 local slots = {1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18}
 -- WoW Forever GearScore formula and equipment weights from SimpleGearScore.
 -- See GearScore-NOTICE.txt for attribution and license.
@@ -136,7 +166,7 @@ local function tooltipLine(lines, data)
         if current then score = current; saveScore(guid, score, now) end
     end
     if score then
-        lines.Line(tooltipLabel, tostring(score))
+        lines.Line(tooltipLabel, tostring(score), scoreColor(score))
     elseif not own and not combat and observesInspect then
         if not wanted or wanted.guid ~= guid then
             wanted = {guid=guid, since=now, untilTime=now+10, tries=0}
@@ -158,16 +188,27 @@ local function draw(frame, tile, score)
     if not label then
         label = api.Text and api.Text(tile.holder, "small", "CENTER")
             or tile.holder:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-        label:SetTextColor(1, .9, .54)
         label:SetShadowColor(0, 0, 0, 1)
         label:SetShadowOffset(1, -1)
         labels[frame] = label
     end
     local name = api.GetPart and api.GetPart(frame, "name")
     if name and not name:IsShown() then name = nil end
-    label:ClearAllPoints()
-    label:SetPoint("BOTTOM", name or tile.holder, "TOP", 0, 1)
-    label:SetText(tostring(score))
+    local anchor = name or tile.holder
+    if label.gsAnchor ~= anchor then
+        label:ClearAllPoints()
+        label:SetPoint("BOTTOM", anchor, "TOP", 0, 1)
+        label.gsAnchor = anchor
+    end
+    local color = scoreColor(score)
+    if label.gsColor ~= color then
+        label:SetTextColor(unpack(color))
+        label.gsColor = color
+    end
+    if label.gsValue ~= score then
+        label:SetText(tostring(score))
+        label.gsValue = score
+    end
     label:Show()
 end
 
@@ -200,7 +241,7 @@ local function updatePending(now, units)
         refreshTooltip(guid)
     else
         pending.signature = signature
-        pending.readAt = now + .45
+        pending.readAt = now + inspectSettle
     end
 end
 
@@ -215,22 +256,17 @@ local function tick()
     if expires and now >= expires then stopRaid() end
     if not expires and not wanted then pending = nil; driver:Hide(); return end
     local selfGUID = guidOf("player")
-    local units, queue = {}, {}
-    local found, scored = 0, 0
-    for frame, tile in pairs(expires and tiles or {}) do
+    local units, queue, frameGuids = {}, {}, {}
+    local raidTiles = expires and tiles or {}
+    for frame, tile in pairs(raidTiles) do
         local guid
         if usable(frame, tile) then guid = guidOf(tile.unit) end
+        frameGuids[frame] = guid
         if guid and not units[guid] then
             units[guid] = tile.unit
             queue[#queue + 1] = guid
-            if guid ~= selfGUID then
-                found = found + 1
-                if known(guid, now) then scored = scored + 1 end
-            end
         end
-        draw(frame, tile, guid and known(guid, now))
     end
-    if expires then stats.found, stats.scored = found, scored end
     if wanted and wanted.unit then units[wanted.guid] = wanted.unit end
     updatePending(now, units)
     if wanted and known(wanted.guid, now) then
@@ -241,11 +277,25 @@ local function tick()
         local score = readScore("player")
         if score then saveScore(selfGUID, score, now) end
     end
+    if expires then
+        local found, scored = 0, 0
+        for _, guid in ipairs(queue) do
+            if guid ~= selfGUID then
+                found = found + 1
+                if known(guid, now) then scored = scored + 1 end
+            end
+        end
+        stats.found, stats.scored = found, scored
+        for frame, tile in pairs(raidTiles) do
+            local guid = frameGuids[frame]
+            draw(frame, tile, guid and known(guid, now))
+        end
+    end
     local open = inspectIsOpen() == true
     if expires then stats.inspectOpen = open end
     if pending or not observesInspect or now - lastInspect < inspectGap or open then return end
     if wanted and wanted.unit and not known(wanted.guid, now) and wanted.tries < 2
-        and now >= wanted.since + .35 and canInspect(wanted.unit) then
+        and now >= wanted.since + .2 and canInspect(wanted.unit) then
         wanted.tries = wanted.tries + 1
         lastInspect = now
         pcall(NotifyInspect, wanted.unit)
@@ -272,26 +322,46 @@ local function tick()
     end
 end
 
-function G.start(raidTiles, printer, key)
+function G.start(raidTiles, printer, key, readSetting)
     if driver then return end
     tiles, say = raidTiles, printer
+    getSetting = readSetting
     driver = CreateFrame("Frame")
     driver:Hide()
     driver:RegisterEvent("INSPECT_READY")
+    driver:RegisterEvent("UNIT_INVENTORY_CHANGED")
+    driver:RegisterEvent("PLAYER_EQUIPMENT_CHANGED")
     driver:RegisterEvent("PLAYER_REGEN_DISABLED")
     driver:RegisterEvent("PLAYER_ENTERING_WORLD")
-    driver:SetScript("OnEvent", function(_, event, guid)
-        if event ~= "INSPECT_READY" then wanted = nil; stopRaid(); return end
-        if pending and plain(guid) == pending.guid and not pending.readAt then
+    driver:SetScript("OnEvent", function(_, event, value)
+        if event == "PLAYER_REGEN_DISABLED" or event == "PLAYER_ENTERING_WORLD" then
+            wanted = nil; stopRaid(); return
+        end
+        if event == "PLAYER_EQUIPMENT_CHANGED" then
+            local guid = guidOf("player")
+            if guid then cache[guid] = nil end
+            if expires then tick() end
+            return
+        end
+        if event == "UNIT_INVENTORY_CHANGED" then
+            local unit = plain(value)
+            if pending and pending.readyAt and type(unit) == "string" and guidOf(unit) == pending.guid then
+                -- Wait for the last batch of item links, then verify the snapshot again.
+                pending.signature = nil
+                pending.readAt = GetTime() + inspectSettle
+            end
+            return
+        end
+        if pending and plain(value) == pending.guid and not pending.readyAt then
             local now = GetTime()
             if expires then stats.ready = stats.ready + 1 end
-            pending.readAt, pending.deadline = now + 1, now + 3.5
+            pending.readyAt, pending.readAt, pending.deadline = now, now + fallbackReadDelay, now + 3.5
         end
     end)
     local elapsed = 0
     driver:SetScript("OnUpdate", function(_, dt)
         elapsed = elapsed + dt
-        if elapsed < .25 then return end
+        if elapsed < .1 then return end
         elapsed = 0
         tick()
     end)
