@@ -1,58 +1,52 @@
 # Roddy Tools (DaylightUI Plugin)
 
-DaylightUI plugin for WoW Forever.
+Party and raid indicators, GearScore, target distance, vendor restocking, and transport timers for WoW Forever.
 
 [Download 4.7.3](https://github.com/skijk/RoddyTools/blob/downloads/RoddyTools-4.7.3.zip?raw=true) · [Changelog](CHANGELOG.md)
 
-## Transport Timer
+## Party, raid, and pet frames
 
-See estimated arrival times near docks and zeppelin towers. Click **Boarding** once aboard to track the rest of your trip.
+- **Healing indicators** distinguish your **Renew** and **Prayer of Mending** from other priests' casts. Party and raid displays can be enabled separately. Renew and Mending also have separate pet toggles.
+- **Raid deaths** show a **DEAD** label for dead or released players during combat, including on dimmed frames.
+- **Pet crowd control** shows the spell icon and cooldown for effects such as Polymorph on your pet and on party and raid pets. The filter excludes ordinary debuffs.
+- **Missing buffs** checks Fortitude, Divine Spirit, and up to four additional spells by ID. Enable and color each check separately, then reorder the list. One square shows the highest-priority missing buff.
+- **Threat indicators** have separate aggro and warning dots independent of DaylightUI's aggro border.
+- **Debuff tooltips** have adjustable anchors and spacing on party and raid frames.
 
-Use `/roddy transport` to preview and move the timers. Adjust their size, detection range and boarding sound in settings.
-
-![Orgrimmar zeppelin timers showing an upcoming arrival and boarding](docs/images/transport-timer.png)
-
-## Auto Restock
-
-Set a per-character shopping list with `/roddy stock`. Enable auto-buy to restock at vendors. Set a gold limit per visit or hold **Shift** to skip a visit. The chat summary uses coin icons.
-
-![Auto Restock shopping list showing 38 Morning Glory Dew in bags, a target of 40 and 2 missing](docs/images/auto-restock.png)
-
-## Missing Buffs
-
-Shows the first missing buff on your priority list. Add custom buffs by spell ID and reorder them.
-
-![Missing Buffs priority list with Fortitude, Spirit and four custom spell slots](docs/images/missing-buffs.png)
-
-## Party and raid frames
-
-- **Raid Indicators** distinguish your Renew and Prayer of Mending from other priests' casts, including on pets. Raid frames show **DEAD** for dead or released players during combat.
-- **Pet crowd control** shows a spell icon and cooldown for effects such as Polymorph on player, party and raid pet frames.
-- **Threat Indicators** show aggro and a threat warning.
-- **Debuff Tooltips** let you choose where the tooltip appears and how far below the icon it sits.
-
-## GearScore and Target Range
-
-- **GearScore** appears in DaylightUI player tooltips when equipment data is available. Use `/roddy gs` outside combat to show scores above raid names for 60 seconds. Run it again to hide them. Other players must be within inspect range to obtain a new score.
-- **Target Range** shows movable distance text in yards or meters. Use `/roddy range` to choose a font, change text size or move it. When exact distance is unavailable, hostile targets can show an estimated range. A dash means no estimate is available.
-
-## Setup
-
-Install DaylightUI and extract the RoddyTools folder into `_forever_/Interface/AddOns/`. Enable DaylightUI Unit Frames for group indicators. Type `/roddy` to open settings.
-
-## My healer priest raid frames
-
-This is the DaylightUI raid setup I use when healing on my priest. It replaces the raid layout and text settings in your active profile. Your player, target and party frames keep their settings.
-
-1. **Back up Unit Frames first.** Run `/dui export`, keep **Unit Frames** selected and save the export string somewhere safe.
-2. Open `/roddy` → **Raid Indicators** → **Raid layout preset**.
-3. Click **Apply** next to **Roddy's Healer Priest** and confirm outside combat.
-
-## Example layouts
-
-The arrows highlight Roddy Tools indicators. DaylightUI provides the role icons, debuff icons and debuff countdowns.
+Customize indicator colors, sizes, borders, and positions in DaylightUI. Preview healing, missing-buff, and threat indicators before using them in a group.
 
 ![Prayer of Mending and threat](docs/images/party.png)
 ![Renew, Prayer of Mending and missing Fortitude](docs/images/raid-detail.png)
+![Missing Buffs priority list with Fortitude, Spirit and four custom spell slots](docs/images/missing-buffs.png)
 
-GearScore formula credits are in [GearScore-NOTICE.txt](GearScore-NOTICE.txt).
+## GearScore
+
+Player tooltips show GearScore when equipment data is available. Run `/roddy gs` outside combat to show scores above raid names for 60 seconds. Run it again to hide them. New scores depend on inspect range and the game's response.
+
+## Target Range
+
+Use `/roddy range` to configure movable distance text in yards or meters. Follow the DaylightUI General font or pick a different font and size. Hostile targets can show a range estimate when exact distance is unavailable. A dash means no estimate is available.
+
+## Auto Restock
+
+Use `/roddy stock` to set up a per-character shopping list. Add items by ID or Shift-click an item link, set target quantities, and enable items individually. Auto-buy is off by default. When enabled, it buys whole packs sold for gold up to your targets and spending limit. Hold **Shift** when opening a vendor to skip the visit. Optional chat summaries show costs with coin icons.
+
+![Auto Restock shopping list](docs/images/auto-restock.png)
+
+## Transport Timer
+
+See estimated boat and zeppelin arrivals near docks and towers. Click **Boarding** when aboard to track the trip. Adjust the display size, detection range, position, and optional boarding sound. Use `/roddy transport` to preview and move the timers, or `/roddy transport reset` to reset their position.
+
+![Orgrimmar zeppelin timers showing an upcoming arrival and boarding](docs/images/transport-timer.png)
+
+## Setup
+
+Install [DaylightUI](https://www.curseforge.com/wow/addons/daylightui) and extract the `RoddyTools` folder into `_forever_/Interface/AddOns/`. Enable DaylightUI **Unit Frames** for party, raid, and pet indicators. Type `/roddy` or open **DaylightUI → Plugins → Roddy Tools**.
+
+If upgrading from **RoddyRaidAuras**, remove the old addon folder before installing. Existing DaylightUI profile settings carry over.
+
+The optional **Roddy's Healer Priest** preset changes the raid layout and text in your active profile. Back up **Unit Frames** with `/dui export`, then open **Raid Indicators → Raid layout preset** to apply it.
+
+For troubleshooting, use `/roddy check` for indicators, `/roddy tips` for debuff tooltips, and `/roddy gs check` for GearScore inspections.
+
+Created by Roddy with development assistance from OpenAI Codex. [GearScore credits](GearScore-NOTICE.txt) · [Report an issue](https://github.com/skijk/RoddyTools/issues)
