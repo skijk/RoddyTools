@@ -318,10 +318,10 @@ local function capture(link)
 end
 if ChatEdit_InsertLink then hooksecurefunc("ChatEdit_InsertLink",capture) end
 if HandleModifiedItemClick then hooksecurefunc("HandleModifiedItemClick",capture) end
-ns.stockPage={id="stock",label="Auto Restock",desc="Per character. Hold Shift when opening a vendor to skip. Gold only. Set the limit to 0 for unlimited spending.",groups={
-    {label="Shopping list",wide=true,items={{type="custom",label="Vendor items",height=function()
+ns.stockGroup={label="Auto Restock",desc="Per character. Hold Shift when opening a vendor to skip. Gold only. Set the limit to 0 for unlimited spending.",wide=true,items={
+    {type="custom",label="Vendor items",height=function()
             local n=db and #db.items or 0
             return n>5 and 376 or 144+38*math.max(1,n)
         end,
-        build=build,update=function() if redraw then redraw() end end}}}
+        build=build,update=function() if redraw then redraw() end end}
 }}

@@ -22,6 +22,7 @@ local defaults={raid=true,party=true,petRenew=true,petMending=true,petCrowdContr
 defaults.transport=true; defaults.travelRange=100; defaults.travelSound=false
 defaults.travelScale=100
 defaults.raidDeadLabel=true
+defaults.rightClickPlayerBuffs=false
 if ns.gearScore then
     for key,value in pairs(ns.gearScore.defaults) do defaults[key]=value end
 end
@@ -29,7 +30,7 @@ defaults.targetRangeEnabled=true
 defaults.targetRangeUnit="yd"
 defaults.targetRangeFont="general"
 defaults.targetRangeFontSize=16
-local groups={}
+local healingGroups,threatGroups={},{}
 local points={TOPLEFT="Top left",TOPRIGHT="Top right",BOTTOMLEFT="Bottom left",BOTTOMRIGHT="Bottom right"}
 local tiles={}
 local test=false
@@ -753,6 +754,7 @@ local function refresh()
     if not started then return end
     if ns.targetRange then ns.targetRange.refresh() end
     if ns.gearScore then ns.gearScore.refresh() end
+    if ns.buffCancel then ns.buffCancel.refresh() end
     if InCombatLockdown() then pending=true;return end
     pending=false
     setTips()
@@ -841,17 +843,22 @@ local function toggle(mode)
     refresh()
     say(test and "Test active. Use /roddy off to stop." or "Test off.")
 end
-groups[1]={label="Display",items={
-    {type="button",label="Show raid GearScore",desc="Start a 60-second display outside combat. Only the last raid average stays visible in combat. Click again to hide.",func=function() if ns.gearScore then ns.gearScore.toggle() end end},
+local frameDisplay={label="Party and raid frames",tab="Overview",items={
     {type="toggle",key="raid",label="Raid frames",desc="Applies to Raid 10, 20 and 40."},
+    {type="toggle",key="party",label="Party frames",desc="Show enabled indicators on Daylight UI party frames, independently of raid frames."},
     {type="toggle",key="raidDeadLabel",label="Dead label on raid frames",desc="Show DEAD in the center of a raid tile when the player is dead or has released."},
+}}
+local petDisplay={label="Pet frames",items={
     {type="toggle",key="petRenew",label="Renew on pets",desc="Show your own and other priests’ Renew on DaylightUI pet, party pet and raid pet frames. Uses My Renew and Other Renew styles independently of player frame toggles."},
     {type="toggle",key="petMending",label="Mending on pets",desc="Show your own and other priests’ Prayer of Mending on enabled DaylightUI pet, party pet and raid pet frames. Uses each caster’s square style independently of player frame toggles."},
     {type="toggle",key="petCrowdControl",label="Crowd control on pets",desc="Show a crowd control icon and cooldown in the center of DaylightUI pet, party pet and raid pet frames."},
-    {type="toggle",key="party",label="Party frames",desc="Show enabled indicators on Daylight UI party frames, independently of raid frames."},
+}}
+local debuffTooltips={label="Debuff tooltips",tab="Tooltips",items={
     {type="dropdown",key="debuffAnchor",label="Debuff tooltip position",values=anchors,
      desc="Party and raid debuffs only. Enable Debuff tooltip on hover in DUI. Locked icons update after combat."},
     {type="slider",key="debuffGap",label="Debuff tooltip gap",min=0,max=160,step=1,desc="Extra space below the icon for Below left and Below icon."},
+}}
+local healingPreview={label="Healing previews",tab="Healing",items={
     {type="button",label="Test other priests",desc="Preview another priest’s Renew and Prayer of Mending. Click again to stop.",func=function() toggle("other") end},
     {type="button",label="Test my spells",desc="Preview your own Renew and Prayer of Mending. Click again to stop.",func=function() toggle("mine") end},
     {type="button",label="End test",desc="Return all indicators to live group data.",func=function() toggle(false) end},
@@ -865,7 +872,7 @@ for _,a in ipairs(specs) do
     defaults[k.."Y"]=2
     defaults[k.."Border"]=1
     defaults[k.."Size"]=8
-    groups[#groups+1]={label=a[2],items={
+    healingGroups[#healingGroups+1]={label=a[2],items={
         {type="toggle",key=k.."On",label="Show square",desc=a[4] and "Leave off if Daylight UI already shows your spell." or "Only spells cast by someone else."},
         {type="color",key=k.."Color",label="Color",desc="Choose the square color for this spell and caster."},
         {type="dropdown",key=k.."Point",label="Corner",desc="Anchor the square to this corner of each unit frame.",values=points},
@@ -885,7 +892,7 @@ for _,k in ipairs(levels) do
     defaults[k.."X"]=0
     defaults[k.."Y"]=3
     local mode=k
-    groups[#groups+1]={label=red and "Aggro" or "Threat warning",items={
+    threatGroups[#threatGroups+1]={label=red and "Aggro" or "Threat warning",tab="Threat",items={
         {type="toggle",key=k.."On",label="Show dot",desc=red and "Reads unit threat directly. Turn off Aggro colors in DUI to hide its border." or "Only when DUI reports a warning. DUI normally warns on your own frames only."},
         {type="color",key=k.."Color",label="Dot color",desc="Choose the color for this threat level."},
         {type="dropdown",key=k.."Point",label="Position",desc="Choose the anchor on the unit frame. Fine-tune it with the X and Y offsets.",values=threatPoints},
@@ -896,7 +903,7 @@ for _,k in ipairs(levels) do
         {type="button",label=red and "Test aggro" or "Test warning",desc="Preview the enabled dot without generating threat. Click again to stop.",func=function() toggle(mode) end},
     }}
 end
-groups[#groups+1]={label="Missing buffs",items={
+local missingDisplay={label="Missing-buff square",items={
     {type="toggle",key="missingOn",label="Show missing buffs",desc="Show one square for the first missing buff in priority order. Any caster counts."},
     {type="dropdown",key="missingPoint",label="Position",desc="Choose the anchor on the unit frame. Fine-tune it with the X and Y offsets.",values=threatPoints},
     {type="slider",key="missingBorder",label="Black border",desc="Set the thickness of the dark outline around the indicator. Set to 0 to hide it.",min=0,max=4,step=1},
@@ -996,7 +1003,7 @@ local function buildPriority(row)
     end
     row.fill()
 end
-local priority={label="Buff priority",wide=true,items={{
+local priority={label="Buff priority",tab="Missing Buffs",wide=true,items={{
     type="custom",label="Tracked buffs",height=function() return 8+38*#buffs end,
     build=buildPriority,update=function(row) row.fill() end,
 }}}
@@ -1012,6 +1019,8 @@ local function start()
     if ns.targetRange then ns.targetRange.start(get) end
     if ns.gearScore then ns.gearScore.start(tiles,say,key,get) end
     if ns.auctionHistory then ns.auctionHistory.start() end
+    if ns.buffCancel then ns.buffCancel.start(get) end
+    if ns.startUpdateNotice then ns.startUpdateNotice(say) end
     setTips()
     api.On("FrameMade",bind,key)
     api.On("FrameUnitChanged",bind,key)
@@ -1045,7 +1054,16 @@ local function start()
     driver:RegisterEvent("PLAYER_REGEN_ENABLED")
     driver:RegisterEvent("PLAYER_REGEN_DISABLED")
     driver:RegisterEvent("PLAYER_ENTERING_WORLD")
+    if C_RestrictedActions and Enum and Enum.AddOnRestrictionType then
+        driver:RegisterEvent("ADDON_RESTRICTION_STATE_CHANGED")
+    end
     driver:SetScript("OnEvent",function(_,event,u)
+        if ns.buffCancel and ((event=="UNIT_AURA" and u=="player")
+            or event=="ADDON_RESTRICTION_STATE_CHANGED" or event=="PLAYER_ENTERING_WORLD"
+            or event=="PLAYER_REGEN_ENABLED") then
+            ns.buffCancel.schedule()
+        end
+        if event=="ADDON_RESTRICTION_STATE_CHANGED" then return end
         if event=="PLAYER_ENTERING_WORLD" and C_Timer then
             -- Allow login, /reload and zoning layouts to finish first.
             scheduleTips(true)
@@ -1128,16 +1146,35 @@ local indicatorKey={label="Indicator key",desc="Turn on Test frame at the top of
     end},
     {type="text",label="Missing buff · The square uses the color of the first missing buff on your list."},
 }}
+local raidGroups={frameDisplay,indicatorKey,petDisplay}
+raidGroups[#raidGroups+1]=healingPreview
+for _,group in ipairs(healingGroups) do raidGroups[#raidGroups+1]=group end
+raidGroups[#raidGroups+1]=priority
+raidGroups[#raidGroups+1]=missingDisplay
+raidGroups[#raidGroups+1]=palette
+for _,group in ipairs(threatGroups) do raidGroups[#raidGroups+1]=group end
+if ns.gearScore then
+    raidGroups[#raidGroups+1]={label="Raid scores",tab="GearScore",items={
+        {type="button",label="Show raid GearScore",desc="Start a 60-second display outside combat. Only the last raid average stays visible in combat. Click again to hide.",func=ns.gearScore.toggle},
+    }}
+    raidGroups[#raidGroups+1]=ns.gearScore.averageGroup
+    raidGroups[#raidGroups+1]=ns.gearScore.colorGroup
+end
+raidGroups[#raidGroups+1]=debuffTooltips
+for _,group in ipairs(ns.framePresets or {}) do raidGroups[#raidGroups+1]=group end
+
+local playerBuffs={label="Player buffs",items={
+    {type="toggle",key="rightClickPlayerBuffs",label="Right-click to cancel player buffs",
+     desc="Right-click a removable buff in the aura row attached to your player frame. Changes take effect when the game unlocks the aura buttons."},
+}}
+local qolGroups={}
+if ns.stockGroup then qolGroups[#qolGroups+1]=ns.stockGroup end
+qolGroups[#qolGroups+1]=playerBuffs
+
 dui:RegisterModule(scope,{plugin=key,label="Roddy Tools",defaults=defaults,
     options={pages={
-        {id="main",label="Raid Indicators",desc="Renew and Prayer of Mending by caster.",preview={"raid"},
-            groups={groups[1],indicatorKey,groups[2],groups[3],groups[4],groups[5],ns.raidPreset,
-                ns.gearScore and ns.gearScore.colorGroup,ns.gearScore and ns.gearScore.averageGroup}},
-        {id="missing",label="Missing Buffs",desc="First missing buff wins. Use Up and Down to change priority. Enter a buff spell ID in any custom slot.",
-            preview={"raid"},groups={priority,groups[8],palette}},
-        {id="threat",label="Threat Indicators",desc="The red dot works independently of the Daylight UI border.",
-            preview={"raid"},groups={groups[6],groups[7]}},
-        ns.stockPage,
+        {id="main",label="Raid Indicators",desc="Settings for party, raid, and pet frames.",preview={"raid"},groups=raidGroups},
+        {id="stock",label="Quality of Life",groups=qolGroups},
         ns.travel and ns.travel.page,
         ns.targetRange and ns.targetRange.page,
     }},
@@ -1160,6 +1197,8 @@ SlashCmdList.RODDYRAIDAURAS=function(msg)
         if not InCombatLockdown() then api.OpenOptions(scope..".range") end
     elseif msg=="stock" then
         openStock()
+    elseif msg=="buffs check" and ns.buffCancel then
+        ns.buffCancel.status(say)
     elseif msg=="all" then
         if InCombatLockdown() then say("Use /roddy all outside combat.");return end
         local me=api.For(key)
@@ -1183,12 +1222,12 @@ SlashCmdList.RODDYRAIDAURAS=function(msg)
         say("frames="..scan.frames.." containers="..scan.containers.." native="..scan.buttons.." errors="..scan.errors.." painter="..tostring(not not tipHandle).." combat="..tostring(not not InCombatLockdown()))
         local count=0
         for _ in pairs(tipButtons) do count=count+1 end
-        say("4.7.5 "..tostring(tipAnchor).." gap="..tostring(tipGap).." buttons="..count.." hover="..discovered.." paints="..paintCalls.." passes="..passes.." matched="..matched.." placed="..placed.." failures="..failures.." last="..lastTip)
+        say("4.7.6 "..tostring(tipAnchor).." gap="..tostring(tipGap).." buttons="..count.." hover="..discovered.." paints="..paintCalls.." passes="..passes.." matched="..matched.." placed="..placed.." failures="..failures.." last="..lastTip)
     elseif msg=="check" then
         local n=0
         local flags={}
         for _,a in ipairs(specs) do flags[#flags+1]=a[1].."="..tostring(get(a[1].."On")) end
-        say("4.7.5 petRenew="..tostring(get("petRenew")).." petMending="..tostring(get("petMending")).." combat="..tostring(not not InCombatLockdown()).." party="..tostring(get("party")).." raid="..tostring(get("raid")).." "..table.concat(flags," "))
+        say("4.7.6 petRenew="..tostring(get("petRenew")).." petMending="..tostring(get("petMending")).." combat="..tostring(not not InCombatLockdown()).." party="..tostring(get("party")).." raid="..tostring(get("raid")).." "..table.concat(flags," "))
         for _,t in pairs(tiles) do
             if t.unit and not t.preview and t.holder:IsVisible() and (not UnitExists("target") or plain(UnitIsUnit(t.unit,"target")) or plain(UnitIsUnit(t.unit,"player"))) then
                 n=n+1

@@ -2,7 +2,7 @@
 
 Party and raid indicators, GearScore, target distance, vendor restocking, and transport timers for WoW Forever.
 
-[Download 4.7.5](https://github.com/skijk/RoddyTools/blob/downloads/RoddyTools-4.7.5.zip?raw=true) · [Changelog](CHANGELOG.md)
+[Download 4.7.6](https://github.com/skijk/RoddyTools/blob/downloads/RoddyTools-4.7.6.zip?raw=true) · [Changelog](CHANGELOG.md)
 
 ## Party, raid, and pet frames
 
@@ -13,7 +13,7 @@ Party and raid indicators, GearScore, target distance, vendor restocking, and tr
 - **Threat indicators** have separate aggro and warning dots independent of DaylightUI's aggro border.
 - **Debuff tooltips** have adjustable anchors and spacing on party and raid frames.
 
-Customize indicator colors, sizes, borders, and positions in DaylightUI. Preview your raid layout with **Test frame** at the top of **Raid Indicators**, **Missing Buffs**, or **Threat Indicators**. The **Indicator key** labels the healing squares using your configured colors and explains the missing-buff square.
+Customize indicator colors, sizes, borders, and positions in DaylightUI. Open **Raid Indicators** for the raid and party settings, and use **Test frame** at the top to preview your raid layout. The **Indicator key** labels the healing squares using your configured colors and explains the missing-buff square.
 
 ![Prayer of Mending and threat](docs/images/party.png)
 ![Renew, Prayer of Mending and missing Fortitude](docs/images/raid-detail.png)
@@ -23,9 +23,9 @@ Customize indicator colors, sizes, borders, and positions in DaylightUI. Preview
 
 Player tooltips show GearScore when equipment data is available. Run `/roddy gs` outside combat to show individual scores and the raid average for up to 60 seconds. In combat, individual scores disappear so debuffs stay visible. The last calculated average stays until the timer expires. New scores depend on inspect range and the game's response.
 
-Under **Raid Indicators → Raid average GearScore**, place the average below the raid frames, to either side of Group 1, or in a draggable floating display. You can also hide it. The count shows how many players contributed a known score.
+Under **Raid Indicators → GearScore**, place the average below the raid frames, to either side of Group 1, or in a draggable floating display. You can also hide it. The count shows how many players contributed a known score.
 
-Set score colors for both raid frames and tooltips under **Raid Indicators → GearScore colors**. Your raid score updates when you change equipment.
+Set score colors for both raid frames and tooltips in the **GearScore colors** card on the same tab. Your raid score updates when you change equipment.
 
 ## Target Range
 
@@ -33,13 +33,19 @@ Use `/roddy range` to configure movable distance text in yards or meters. Follow
 
 ## Auto Restock
 
-Use `/roddy stock` to set up a per-character shopping list. Add items by ID or Shift-click an item link, set target quantities, and enable items individually. Auto-buy is off by default. When enabled, it buys whole packs sold for gold up to your targets and spending limit. Hold **Shift** when opening a vendor to skip the visit. Optional chat summaries show costs with coin icons.
+Open **Quality of Life → Auto Restock** or use `/roddy stock` to set up a per-character shopping list. Add items by ID or Shift-click an item link, set target quantities, and enable items individually. Auto-buy is off by default. When enabled, it buys whole packs sold for gold up to your targets and spending limit. Hold **Shift** when opening a vendor to skip the visit. Optional chat summaries show costs with coin icons.
 
 ![Auto Restock shopping list](docs/images/auto-restock.png)
 
 ## Auction House Buy History
 
 With DaylightUI's **Auction House** module enabled, hold **Alt** and hover over an item on **Buy** to see the lowest recorded price each day for the last 14 days.
+
+## Player Buffs and Update Notices
+
+Enable **Right-click to cancel player buffs** under **Quality of Life** to remove a buff on your player frame. The setting is off by default.
+
+Roddy Tools shows one chat notice per login when someone in your group or guild is running a newer stable version with the update checker.
 
 ## Transport Timer
 
@@ -53,7 +59,7 @@ Install [DaylightUI](https://www.curseforge.com/wow/addons/daylightui) and extra
 
 If upgrading from **RoddyRaidAuras**, remove the old addon folder before installing. Existing DaylightUI profile settings carry over.
 
-The optional **Roddy's Healer Priest** preset changes the raid layout and text in your active profile. Back up **Unit Frames** with `/dui export`, then open **Raid Indicators → Raid layout preset** to apply it.
+Open **Raid Indicators → Presets** to preview and apply **Roddy's Raid Frames**, **Roddy's Other Unit Frames**, or both. Each preset replaces its frame settings in the active DaylightUI profile. Back up **Unit Frames** with `/dui export` before applying and restore with `/dui import` if needed.
 
 For troubleshooting, use `/roddy check` for indicators, `/roddy tips` for debuff tooltips, and `/roddy gs check` for GearScore inspections.
 

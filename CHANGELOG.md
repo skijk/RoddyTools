@@ -1,5 +1,12 @@
 # Changelog
 
+## 4.7.6
+
+- Add separate raid and other unit frame presets with previews, backup instructions, and two-click confirmation. Apply either or both to the active profile.
+- Group raid settings under **Raid Indicators** and move **Auto Restock** to **Quality of Life**. `/roddy stock` still opens the shopping list.
+- Add optional right-click cancellation for buffs on the player frame under **Quality of Life**.
+- Show a chat notice when a group or guild member running the update checker has a newer stable version.
+
 ## 4.7.5
 
 - Show raid average GearScore for players with known scores. Place it next to Group 1, below the raid frames, or in a movable floating display.

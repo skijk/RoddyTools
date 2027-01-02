@@ -5,7 +5,7 @@
 ## Dependencies: DaylightUI
 ## OptionalDeps: DaylightUI_UnitFrames, DaylightUI_AuctionHouse
 ## SavedVariablesPerCharacter: RoddyToolsStock, RoddyTransportPosition, RoddyTargetRangePosition, RoddyGearScorePosition
-## Version: 4.7.5
+## Version: 4.7.6
 ## Notes: Raid indicators, GearScore, target range, vendor restocking and transport timers. /roddy or /roddy stock
 Restock.lua
 Transport.lua
@@ -13,4 +13,6 @@ TargetRange.lua
 GearScore.lua
 AuctionHistory.lua
 RaidPreset.lua
+BuffCancel.lua
+UpdateNotice.lua
 RoddyTools.lua
