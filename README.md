@@ -15,7 +15,7 @@ Party and raid indicators, GearScore, target distance, vendor restocking, and tr
 
 Customize indicator colors, sizes, borders, and positions in DaylightUI. Open **Raid Indicators** for the raid and party settings, and use **Test frame** at the top to preview your raid layout. The **Indicator key** labels the healing squares using your configured colors and explains the missing-buff square.
 
-![Prayer of Mending and threat](docs/images/party.png)
+![Raid frames annotated with Renew, Prayer of Mending, and aggro indicators](docs/images/party.png)
 ![Renew, Prayer of Mending and missing Fortitude](docs/images/raid-detail.png)
 ![Missing Buffs priority list with Fortitude, Spirit and four custom spell slots](docs/images/missing-buffs.png)
 
